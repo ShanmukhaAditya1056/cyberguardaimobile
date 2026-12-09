@@ -84,22 +84,27 @@ Each STRIDE entry below is mapped back to the adversaries it addresses.
 │                      TRUSTED ZONE                           │
 │              (the CyberGuard AI process)                    │
 │                                                             │
-│   On-device ML │ Hive (encrypted) │ Native Kotlin services  │
+│   On-device ML │ Hive (private) │ Native Kotlin services    │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
                             │
-                  (k-Anonymity only)
+             (per feature; opt-in where marked)
                             ▼
 ┌─────────────────────────────────────────────────────────────┐
 │                     EXTERNAL ZONE                           │
-│         haveibeenpwned.com/api/v3/range/{prefix}            │
-│         (only first 5 chars of SHA-1 leave the device)      │
+│   api.pwnedpasswords.com/range/   5-char SHA-1 prefix       │
+│   haveibeenpwned.com accounts     email (own API key only)  │
+│   safebrowsing.googleapis.com     link (cloud intel opt-in) │
+│   Firebase Auth                   sign-in credentials       │
+│   your web console                flagged SMS (sync opt-in) │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 Every input from the untrusted zone is sanitised before reaching the
-trusted zone. The trusted zone never sends raw user data to the
-external zone — only HIBP-prefix hashes.
+trusted zone. Two crossings to the external zone carry raw user data, and
+both need the user to act: the email lookup sends the address (only with the
+user's own HIBP key — HIBP has no k-anonymity API for accounts), and Safe
+Browsing receives the link being checked (only with cloud intel on).
 
 The one opt-in crossing is **SMS-threat sync** to the user's own CyberGuard
 web console, over HTTPS, authenticated by their Firebase ID token. It carries
@@ -149,19 +154,19 @@ manifest (e.g. declares few permissions, requests more at runtime).
 | **S** | Phishing site tells user "you've been breached, click here" | T1 | We never link out; results stay in-app |
 | **T** | None | — | — |
 | **R** | User denies they checked a breach | — | History stored locally only; user can delete |
-| **I** | Email transmitted to HIBP | T6 | **k-Anonymity**: SHA-1 hashed locally, only first 5 chars sent |
-| **I** | Password transmitted to HIBP | T6 | Same — SHA-1 prefix only |
+| **I** | Email transmitted to HIBP | T6 | Only when the user enters their own HIBP API key; the address then goes to HIBP's account API in full. Without a key the check runs on the offline dataset. |
+| **I** | Password transmitted to HIBP | T6 | **k-Anonymity**: SHA-1 hashed locally, only the first 5 chars sent |
 | **D** | HIBP rate-limits the user | T1 indirectly | Offline DB fallback keeps the feature usable |
 | **E** | None | — | — |
 
-**The k-Anonymity proof.** When a user enters `user@example.com`:
+**The k-Anonymity proof.** When a user checks a password:
 
-1. SHA-1 hash computed locally: `9e7c97801cb4cce87b6c02f9e9aab1d3e6c5d6f9`
+1. SHA-1 hash computed locally, e.g. `9e7c97801cb4cce87b6c02f9e9aab1d3e6c5d6f9`
 2. Only `9E7C9` (first 5 hex chars) sent to HIBP
 3. HIBP returns ~800 hashes starting with `9E7C9`
 4. Local code matches the remaining 35 chars against that list
 
-At no point does the full email or full hash leave the device. This is
+At no point does the password or its full hash leave the device. This is
 the same protocol Google's Password Checkup uses.
 
 ### Wi-Fi analyser
@@ -217,28 +222,32 @@ the live guard on, and a consent dialog. Code: `ThreatSync.kt`,
   the OS and a re-install prompt is shown.
 - **Source is open** — any researcher can audit the lack of telemetry
   / analytics / hidden network calls.
-- The `pubspec.yaml` contains **no Firebase, Sentry, Crashlytics, or
-  Mixpanel** dependencies; a CI grep on those names would fail.
+- The `pubspec.yaml` contains **no analytics or crash-reporting SDK**
+  (Sentry, Crashlytics, Mixpanel, Firebase Analytics). Firebase is present
+  for sign-in only.
 
 ### Data at rest
 
 - Hive boxes are stored in the app's private data dir (sandboxed by
   Android).
-- The AES key for Hive is managed via `flutter_secure_storage`, which
-  is backed by the Android Keystore — hardware-backed on devices with
-  TEE / StrongBox.
-- Even with root on the device, retrieving plaintext requires breaking
-  Android Keystore, not just reading files.
+- The boxes are **not encrypted**. Android's sandbox keeps other apps
+  out, but root, a forensic image, or a debuggable build reads them as
+  files. See residual risk 8.
 
 ### Network egress
 
-The only external network call in the entire app is HIBP's k-Anonymity
-endpoint. This can be verified by grepping for `http`:
+The fixed destinations can be listed by grepping for URLs:
 
 ```bash
-grep -rE 'https?://' lib/ | grep -v 'github\|haveibeenpwned\|comment'
-# expected: only the HIBP URL constant
+grep -rhoE 'https?://[a-z0-9.-]+[a-z0-9/._-]*' lib/ --include=*.dart | sort -u
+# expected: api.pwnedpasswords.com, haveibeenpwned.com,
+# safebrowsing.googleapis.com (plus example URLs in tests and comments)
 ```
+
+Two more come from build configuration rather than code: Firebase Auth
+(only with `google-services.json`) and the web console for SMS sync (only
+with `CYBERGUARD_API_URL`). The trust-boundary diagram says what each
+receives and when.
 
 ### Permissions requested
 
@@ -311,6 +320,10 @@ Even within our scope, these are honest acknowledgements:
    suspicious messages arrived. Number masking is per install, so a number
    blocked from the web is recognised only by the phone that synced it.
 
+8. **Local data is not encrypted at rest.** Scan history, alerts and
+   settings sit in plain Hive boxes. The sandbox protects them from other
+   apps, not from root or a forensic image.
+
 ## Future hardening
 
 The following would close the residual gaps if the project continues:
@@ -321,6 +334,7 @@ The following would close the residual gaps if the project continues:
 | **Model freshness** | Ship a remote-config endpoint to push rule updates without an APK release |
 | **Supply chain** | Generate an SBOM (`cyclonedx-flutter`) per release; pin transitive deps |
 | **Integrity** | Root / debugger detection with warning (not enforcement) |
+| **Data at rest** | Open the Hive boxes with an AES cipher whose key lives in `flutter_secure_storage` (Keystore-backed) |
 | **Cert pinning** | Pin `api.pwnedpasswords.com`'s certificate to defeat hostile MITM proxies |
 | **Tamper** | Verify APK signature at runtime and warn if mismatched |
 | **A11y** | Full TalkBack pass on every screen |

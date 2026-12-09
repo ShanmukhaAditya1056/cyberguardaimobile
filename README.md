@@ -2,8 +2,8 @@
 
 > Intelligent, on-device security assistant for Android — plus a MERN web
 > build. Phishing detection, malware analysis, breach monitoring, and Wi-Fi
-> safety in one app. On Android every scan runs locally, and no data leaves
-> the device.
+> safety in one app. On Android every verdict is computed locally; the few
+> network calls are each tied to a feature you use, and are listed below.
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
 [![Platform](https://img.shields.io/badge/Platform-Android-3DDC84)](#feature-matrix)
@@ -42,16 +42,15 @@ the four most common attack surfaces:
 | **Phishing SMS** | A native Kotlin receiver inspects every incoming SMS for phishing links and notifies in real time. Optionally, flagged messages sync to your web console for review and sender blocking. |
 | **Phishing QR codes** | Live camera scan and gallery upload; decoded URLs go through the same engine. |
 | **Malicious apps** | Pulls every installed app's permission set, runs Random Forest + LightGBM + GNN ensemble, flags stalkerware / banking trojans / sideloaded droppers. |
-| **Credential breaches** | HIBP k-Anonymity lookup for emails (only first 5 chars of SHA-1 leave the device); offline 10-breach fallback when no API key is configured. |
+| **Credential breaches** | Passwords: HIBP k-Anonymity range lookup (only the first 5 chars of the SHA-1 leave the device). Emails: HIBP's account API when you add your own key — that sends the address itself — otherwise an offline 10-breach dataset. |
 | **Unsafe Wi-Fi** | Reads the connected network's encryption, signal, DNS health, latency, and BSSID consistency; Isolation Forest flags anomalous networks. |
 
-Everything is **on-device**. No telemetry, no cloud inference, no data
-collection. The HIBP API call is the only network egress and it uses
-k-Anonymity — your email is never transmitted in any form.
-
-One opt-in exception: **SMS sync**, off by default, sends each *flagged*
-message's link and a masked sender to your own web console, signed in with the
-same account. Never the message text. See [Privacy guarantees](#privacy-guarantees).
+Every verdict is computed **on-device**. No telemetry, no analytics, no crash
+reporting, no cloud inference. The app does make network calls, each tied to a
+feature you use, and the opt-in ones are off by default — all of them are
+listed under [Privacy guarantees](#privacy-guarantees). The newest, **SMS
+sync**, sends each *flagged* message's link and a masked sender to your own web
+console. Never the message text.
 
 ## Why it exists
 
@@ -70,19 +69,19 @@ detection, and zero server dependency** — small enough to ship in a
 | # | Feature | Implementation | Status |
 |---|---|---|---|
 | 1 | Phishing URL scanner | 12-feature LR + 60-tree RF (JSON tree-walk) | ✓ |
-| 2 | Phishing SMS guard (live) | Native Kotlin foreground service + BroadcastReceiver | ✓ |
+| 2 | Phishing SMS guard (live) | Native Kotlin manifest BroadcastReceiver | ✓ |
 | 3 | Phishing QR scanner | `mobile_scanner` (camera + gallery image decode) | ✓ |
 | 4 | Malware app analyser | RF + LightGBM + GNN ensemble (35/40/25 weights) | ✓ |
 | 5 | App permission deep-dive | SHAP feature explanations per app | ✓ |
-| 6 | Breach monitor (email) | HIBP k-Anonymity API + offline DB fallback | ✓ |
+| 6 | Breach monitor (email) | HIBP account API (your key) + offline DB fallback | ✓ |
 | 7 | Wi-Fi safety scanner | 8-feature Isolation Forest + rules | ✓ |
 | 8 | Real-time threat alerts | `flutter_local_notifications` + Hive log | ✓ |
 | 9 | Unified security score | Weighted sum across 4 modules, 7-day history | ✓ |
 | 10 | PDF / CSV report export | `pdf` + `csv` packages, share-sheet integration | ✓ |
 | 11 | Onboarding flow | 5-screen Lottie-animated walkthrough | ✓ |
 | 12 | 4-language localisation | English / हिन्दी / தமிழ் / తెలుగు via ARB | ✓ |
-| 13 | k-Anonymity privacy | SHA-1 prefix lookup, never full hash | ✓ |
-| 14 | Local-only storage | Hive (encrypted via `flutter_secure_storage`) | ✓ |
+| 13 | k-Anonymity privacy | Password checks: SHA-1 prefix lookup, never full hash | ✓ |
+| 14 | Local-only storage | Hive in app-private storage (not encrypted at rest) | ✓ |
 | 15 | Theme | Light theme (dark removed pending redesign) | ✓ |
 
 ## Platforms
@@ -143,7 +142,7 @@ parity with the Dart app, and the privacy model for a server-backed build.
         │                    │                    │
         ▼                    ▼                    ▼
   On-device ML       Hive (local DB)       Platform channels
-  (JSON trees)       (encrypted)            (Kotlin native)
+  (JSON trees)       (app-private)          (Kotlin native)
                                                   │
                                                   ▼
                                     Android APIs (WifiManager,
@@ -181,14 +180,22 @@ Dart on the UI thread in under 10 ms, and ship as part of the APK's
 
 | Claim | Proof |
 |---|---|
-| "No data leaves your phone" | `Dio` is configured with zero base URLs; only HIBP `api.pwnedpasswords.com/range/{5-char-prefix}` is reachable. Verifiable in `lib/data/services/hibp_service.dart`. |
+| "Verdicts never need the network" | Every model is a JSON tree-walk over `assets/models/`, run in Dart or Kotlin. The network calls below add information; none is required for a verdict. |
+| "Nothing leaves without a feature you use" | Every destination is in the table below. `grep -rE 'https?://' lib/` finds the fixed ones; Firebase and the sync address come from build configuration. |
 | "Passwords never transmitted" | k-Anonymity: SHA-1 the input, send only the first 5 chars, match the rest locally. Same protocol Google's Password Checkup uses. |
 | "SMS text never leaves the phone" | Classification is 100% native Kotlin (`SmsGuard.kt`), with no Dart runtime during a background scan. The opt-in web sync uploads only the flagged link, on-device score and reasons, time, and sender — business IDs as-is, phone numbers reduced to their last two digits. The queue type `QueuedThreat` has no field for the text, and the server's schema rejects any field it does not list. |
-| "Storage is local + encrypted" | Hive boxes with `flutter_secure_storage`-managed AES key. |
-| "No analytics" | No Firebase / Sentry / Crashlytics / Mixpanel dependencies in [`pubspec.yaml`](pubspec.yaml). |
+| "Storage is local" | Hive boxes in the app's private directory, sandboxed by Android. They are **not** encrypted at rest: `flutter_secure_storage` is a dependency, but no box is opened with a cipher yet. |
+| "No analytics" | No Sentry / Crashlytics / Mixpanel / Firebase Analytics in [`pubspec.yaml`](pubspec.yaml). Firebase is used for sign-in only. |
 
-These hold for the Android build, with SMS sync off. Turning it on is the
-one change to the first row, and it is described in the third.
+Everything the Android app can send, and when:
+
+| Destination | What is sent | When |
+|---|---|---|
+| `api.pwnedpasswords.com/range/` | First 5 hex chars of a SHA-1 hash | Password and email checks |
+| `haveibeenpwned.com/api/v3/breachedaccount/` | The email address | Email check, only after you enter your own HIBP API key |
+| `safebrowsing.googleapis.com` | The link being checked | Link interceptor, only with *Cloud threat intel* on (default off) and a key in the build |
+| Firebase Auth / Google Sign-In | Your sign-in credentials | Signing in, in builds with `google-services.json` |
+| Your CyberGuard web console | Flagged link, verdict, time, masked sender | *SMS sync*, opt-in, in builds with `CYBERGUARD_API_URL` |
 
 **The web build is different, and says so.** A server-backed app cannot claim
 "nothing leaves the device". What it does guarantee: passwords are hashed in

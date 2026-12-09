@@ -24,8 +24,9 @@
 The architecture is shaped by three hard constraints:
 
 1. **100 % on-device inference.** Every model verdict must be produced
-   without a network call. The only egress allowed is HIBP, and even
-   that uses k-Anonymity.
+   without a network call. Network use is limited to feature-specific
+   lookups (HIBP breach checks, opt-in Safe Browsing), sign-in, and opt-in
+   SMS sync — none of them is needed for a verdict.
 2. **Single APK ≤ 50 MB.** Rules out shipping a Transformer; forces
    tree-based models stored as JSON.
 3. **Sub-100 ms UI thread budget.** Inference can't block the frame
@@ -66,19 +67,19 @@ Everything below is a consequence of those three rules.
      ▼                 ▼                   ▼                   ▼
 ┌──────────┐   ┌──────────────┐   ┌─────────────────┐   ┌───────────────┐
 │ ML Svc   │   │  Hive (DB)   │   │ Platform Channel│   │ External API  │
-│ (Dart)   │   │  encrypted   │   │ ↓               │   │ (HIBP only)   │
+│ (Dart)   │   │  app-private │   │ ↓               │   │ (per feature) │
 │          │   │              │   │ MainActivity.kt │   │               │
-│ tree-walk│   │ scan history │   │ ↓               │   │ k-Anonymity   │
-│ JSON     │   │ alerts       │   │ WifiManager     │   │ SHA-1 prefix  │
-│ models   │   │ settings     │   │ PackageManager  │   │               │
+│ tree-walk│   │ scan history │   │ ↓               │   │ HIBP          │
+│ JSON     │   │ alerts       │   │ WifiManager     │   │ Safe Browsing │
+│ models   │   │ settings     │   │ PackageManager  │   │ Firebase Auth │
 └──────────┘   └──────────────┘   │ SmsManager      │   └───────────────┘
                                   └─────────────────┘
                                           │
                                           ▼
                                   ┌─────────────────┐
-                                  │ PhishingGuard   │
-                                  │ Service.kt      │
-                                  │ (foreground svc)│
+                                  │ SmsReceiver.kt  │
+                                  │ SmsGuard.kt     │
+                                  │ (no service)    │
                                   └─────────────────┘
 ```
 
@@ -144,7 +145,7 @@ Repositories are pure Dart, easy to unit-test without mocking the UI.
 | `malware_ml_service.dart` | App feature extraction + RF/LGBM ensemble |
 | `malware_gnn_service.dart` | GNN message-passing inference (Dart port) |
 | `wifi_ml_service.dart` | Isolation Forest scoring |
-| `hibp_service.dart` | k-Anonymity password / email lookups |
+| `hibp_service.dart` | k-Anonymity password lookup; HIBP account lookup (sends the email; needs the user's key) |
 | `offline_breach_db.dart` | Deterministic 10-breach fallback |
 | `platform_channel_service.dart` | Bridge to Kotlin (Wi-Fi, apps, SMS) |
 | `hive_service.dart` | Persistent storage (alerts, scans, settings) |
@@ -322,9 +323,10 @@ storage:
 | `breach_history` | Past breach lookups (just the input + verdict) |
 | `score_history` | 7 most recent unified security scores for the chart |
 
-The AES key for Hive is stored in `flutter_secure_storage` (Android
-Keystore-backed). Even root access to the app's data directory wouldn't
-yield plaintext settings.
+Hive boxes are **not** encrypted at rest. They live in the app's private
+directory, which Android's sandbox keeps from other apps, but root access
+would read them. `flutter_secure_storage` is in `pubspec.yaml` and could hold
+a Hive AES key; nothing uses it yet.
 
 ## Localisation
 
