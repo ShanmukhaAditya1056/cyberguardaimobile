@@ -137,7 +137,7 @@ jobs:
       # shape). Runs after the build so Gradle reuses its compiled output.
       - name: Kotlin unit tests
         working-directory: android
-        run: ./gradlew :app:testDebugUnitTest --console=plain
+        run: bash ./gradlew :app:testDebugUnitTest --console=plain
 
       # Job logs need an authenticated token to read, but check-run annotations
       # do not. Re-emitting the salient lines of a failed build as an ::error::
