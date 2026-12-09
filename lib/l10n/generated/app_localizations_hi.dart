@@ -553,7 +553,7 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settingsLocalStorageDesc =>
-      'सभी स्कैन परिणाम और इतिहास एन्क्रिप्टेड Hive स्टोरेज में आपके डिवाइस पर रहते हैं। कोई डेटा हमारे सर्वर पर नहीं जाता।';
+      'सभी स्कैन परिणाम और इतिहास एन्क्रिप्टेड Hive स्टोरेज में आपके डिवाइस पर रहते हैं। जब तक आप वेब कंसोल से SMS सिंक चालू नहीं करते, कोई डेटा हमारे सर्वर पर नहीं जाता।';
 
   @override
   String get settingsAbout => 'के बारे में';

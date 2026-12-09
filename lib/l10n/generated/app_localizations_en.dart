@@ -556,7 +556,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLocalStorageDesc =>
-      'All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers.';
+      'All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers unless you turn on SMS sync to your web console.';
 
   @override
   String get settingsAbout => 'About';

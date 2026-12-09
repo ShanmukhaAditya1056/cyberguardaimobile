@@ -217,7 +217,7 @@
   "settingsKAnon": "k-Anonymity Protocol",
   "settingsKAnonDesc": "Passwords are never sent to any server. Only the first 5 characters of the SHA-1 hash are transmitted. Your credentials never leave your device.",
   "settingsLocalStorage": "Local Storage Only",
-  "settingsLocalStorageDesc": "All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers.",
+  "settingsLocalStorageDesc": "All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers unless you turn on SMS sync to your web console.",
   "settingsAbout": "About",
   "settingsAboutVersion": "Version",
   "settingsAboutEngine": "Detection Engine",

@@ -1095,7 +1095,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsLocalStorageDesc.
   ///
   /// In en, this message translates to:
-  /// **'All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers.'**
+  /// **'All scan results and history are stored locally on your device using encrypted Hive storage. No data is sent to our servers unless you turn on SMS sync to your web console.'**
   String get settingsLocalStorageDesc;
 
   /// No description provided for @settingsAbout.

@@ -39,7 +39,7 @@ the four most common attack surfaces:
 | Threat | What the app does |
 |---|---|
 | **Phishing URLs** | Paste / scan / SMS-detect any link; on-device classifier (12-feature LR + rules) gives a verdict with SHAP-style explanation. |
-| **Phishing SMS** | Native Kotlin foreground service inspects every incoming SMS for phishing links and notifies in real time. |
+| **Phishing SMS** | A native Kotlin receiver inspects every incoming SMS for phishing links and notifies in real time. Optionally, flagged messages sync to your web console for review and sender blocking. |
 | **Phishing QR codes** | Live camera scan and gallery upload; decoded URLs go through the same engine. |
 | **Malicious apps** | Pulls every installed app's permission set, runs Random Forest + LightGBM + GNN ensemble, flags stalkerware / banking trojans / sideloaded droppers. |
 | **Credential breaches** | HIBP k-Anonymity lookup for emails (only first 5 chars of SHA-1 leave the device); offline 10-breach fallback when no API key is configured. |
@@ -48,6 +48,10 @@ the four most common attack surfaces:
 Everything is **on-device**. No telemetry, no cloud inference, no data
 collection. The HIBP API call is the only network egress and it uses
 k-Anonymity — your email is never transmitted in any form.
+
+One opt-in exception: **SMS sync**, off by default, sends each *flagged*
+message's link and a masked sender to your own web console, signed in with the
+same account. Never the message text. See [Privacy guarantees](#privacy-guarantees).
 
 ## Why it exists
 
@@ -179,11 +183,12 @@ Dart on the UI thread in under 10 ms, and ship as part of the APK's
 |---|---|
 | "No data leaves your phone" | `Dio` is configured with zero base URLs; only HIBP `api.pwnedpasswords.com/range/{5-char-prefix}` is reachable. Verifiable in `lib/data/services/hibp_service.dart`. |
 | "Passwords never transmitted" | k-Anonymity: SHA-1 the input, send only the first 5 chars, match the rest locally. Same protocol Google's Password Checkup uses. |
-| "SMS never leaves the phone" | Phishing classification is 100% in native Kotlin (`PhishingGuardService.kt`); no Dart runtime is invoked during background scan. |
+| "SMS text never leaves the phone" | Classification is 100% native Kotlin (`SmsGuard.kt`), with no Dart runtime during a background scan. The opt-in web sync uploads only the flagged link, on-device score and reasons, time, and sender — business IDs as-is, phone numbers reduced to their last two digits. The queue type `QueuedThreat` has no field for the text, and the server's schema rejects any field it does not list. |
 | "Storage is local + encrypted" | Hive boxes with `flutter_secure_storage`-managed AES key. |
 | "No analytics" | No Firebase / Sentry / Crashlytics / Mixpanel dependencies in [`pubspec.yaml`](pubspec.yaml). |
 
-These hold for the Android build.
+These hold for the Android build, with SMS sync off. Turning it on is the
+one change to the first row, and it is described in the third.
 
 **The web build is different, and says so.** A server-backed app cannot claim
 "nothing leaves the device". What it does guarantee: passwords are hashed in
@@ -235,6 +240,18 @@ npm run dev                          # API :4000, client :5173
 
 Needs Node 20+ and a MongoDB instance. Full setup in
 [`web/README.md`](web/README.md).
+
+### Optional: sync flagged SMS to the web console
+
+Build with the console's address and shared login configured
+([`docs/AUTH_SETUP.md`](docs/AUTH_SETUP.md), [`web/README.md`](web/README.md#messages-synced-from-the-phone)):
+
+```bash
+flutter run --dart-define=CYBERGUARD_API_URL=https://console.example.com
+```
+
+Without the define the Settings switch is not shown at all. The address must
+be HTTPS.
 
 ### Optional: configure HIBP API key
 

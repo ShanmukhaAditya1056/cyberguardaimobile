@@ -15,7 +15,7 @@ web/
 │   ├── src/engines/     phishing, malware, wifi, breach, scoring
 │   ├── src/models/      Mongoose schemas
 │   ├── src/routes/      REST endpoints
-│   └── test/            53 tests, no database required
+│   └── test/            Node test runner; see Testing
 └── client/          React 18 + Vite
     └── src/pages/       dashboard, scanners, alerts, settings
 ```
@@ -58,6 +58,22 @@ remain the way in, and the sign-in screen says plainly that they are not shared
 with the app. That is also the state CI runs in, which is why the test suites
 need no Firebase credentials.
 
+### Messages synced from the phone
+
+With shared login on, the **Messages** page lists the SMS the Android app's
+guard flagged — once the user turns on *Sync flagged SMS to web console* in the
+app. Build the app with this server's public HTTPS origin:
+
+```bash
+flutter build apk --dart-define=CYBERGUARD_API_URL=https://console.example.com
+```
+
+Each message can be confirmed, marked *not a threat*, or have its sender
+blocked. The phone picks those decisions up on its next sync: "not a threat"
+domains stop alerting, and blocked senders are labelled. The phone calls
+`/api/mobile/*` with a Firebase ID token, not the cookie, so local web
+accounts see an explanation instead of messages.
+
 Vite proxies `/api` to the server, so the browser stays on one origin in
 development and the session cookie behaves exactly as it will in production.
 Pointing the client straight at `:4000` would make every request cross-origin
@@ -81,12 +97,16 @@ without it rather than falling back to a default published in this repository.
 ## Testing
 
 ```bash
-npm test --workspace server      # 53 tests, no database needed
+npm test --workspace server      # 107 tests
 npm run test:e2e --workspace server   # full round-trip, needs MongoDB
 ```
 
 The main suite covers the engines, the routes, validation and the auth
-boundary, and deliberately needs no database so it runs on a clean checkout.
+boundary. Only the Messages tests touch a database: they use `TEST_MONGO_URI`
+when set (CI points it at a service container) and otherwise start an
+in-memory MongoDB through `mongodb-memory-server`, which downloads a server
+binary on first run. The variable is deliberately not `MONGO_URI` — the suite
+wipes its collections.
 The e2e harness creates a throwaway database and drops it afterwards; it covers
 sessions, per-account history, the Evil Twin comparison, and the isolation
 checks proving one account cannot read or delete another's data.
@@ -160,8 +180,9 @@ scoring an unmeasured check as failed would dock 20 points from every scan for
 something the platform simply cannot see.
 
 **SMS guard.** A web page can never be handed incoming messages. The
-"paste a message" tab is the stand-in: it runs the same URL extraction and
-scoring the live guard runs.
+"Scan a message" tab is the stand-in: it runs the same URL extraction and
+scoring the live guard runs. What the phone flags can be reviewed here too —
+see [Messages synced from the phone](#messages-synced-from-the-phone).
 
 **Screenshot scanner.** ML Kit is mobile-only, and uploading a screenshot — the
 input most likely to contain a bank balance or an OTP — to a cloud OCR service
@@ -217,6 +238,13 @@ ID token exists for one request — the exchange at `/api/auth/session` — and 
 then dropped. What persists is the same httpOnly cookie the local accounts use,
 so enabling shared login does not widen what an XSS could reach.
 
+**Synced SMS carry no message text.** `POST /api/mobile/threats` accepts a
+link, the phone's score and reasons, a time, and a sender that is either a
+business ID or a phone number masked to two digits with an opaque key. The
+schema is `.strict()`: an upload with any other field — a body above all — is
+rejected whole, not trimmed. Every link is re-scored here; the phone's score is
+only shown beside it. Records expire after 90 days.
+
 **Sessions are httpOnly cookies, not localStorage.** A tool whose job is
 judging hostile input must assume an XSS will eventually land somewhere in its
 UI, and a token in localStorage is readable by any script on the page.
@@ -270,6 +298,12 @@ See `server/.env.example`. Two notes:
 | `GET` | `/api/dashboard` | required |
 | `GET`/`PATCH`/`DELETE` | `/api/dashboard/alerts[...]` | required |
 | `DELETE` | `/api/dashboard/history` | required |
+| `GET` | `/api/messages` (`?status&before&limit`) | required |
+| `PATCH`/`DELETE` | `/api/messages/:id` | required |
+| `GET`/`POST` | `/api/messages/blocked` | required |
+| `DELETE` | `/api/messages/blocked/:id` | required |
+| `POST` | `/api/mobile/threats` (from the app) | Firebase ID token |
+| `GET` | `/api/mobile/sync` (from the app) | Firebase ID token |
 
 "Optional" means a signed-out visitor gets the same verdict — every engine runs
 on the submitted input alone. There is simply nowhere to file the result.

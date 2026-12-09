@@ -86,11 +86,13 @@ With no config:
 
 ## Notes
 
-- **Privacy posture.** The app tells users *"all analysis happens locally —
-  nothing is sent to our servers."* That stays true of scanning: auth only ever
-  transmits credentials to Firebase. If you extend this to sync scan data, the
-  permission rationale strings in `lib/core/constants/app_constants.dart` and
-  the `settingsLocalStorage` copy need revisiting.
+- **Privacy posture.** The app tells users *"all analysis happens locally."*
+  That stays true of scanning: auth only ever transmits credentials to
+  Firebase. The one feature that sends scan data is opt-in SMS-threat sync to
+  the web console, which also needs `--dart-define=CYBERGUARD_API_URL` and the
+  web server's `FIREBASE_PROJECT_ID` set to this same project. The Settings
+  storage note says so; the SMS permission rationale still holds, because
+  message text is never sent.
 
 - **Sign-in is a gate.** `app_router.dart` redirects every route outside
   `_publicRoutes` (`/`, `/onboarding`, `/login`) to `/login` when there is no

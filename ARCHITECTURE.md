@@ -151,7 +151,8 @@ Repositories are pure Dart, easy to unit-test without mocking the UI.
 | `notification_service.dart` | `flutter_local_notifications` wrapper |
 | `permission_service.dart` | Runtime permission prompts with rationale |
 | `report_export_service.dart` | PDF / CSV report generation |
-| `sms_stream_service.dart` | Toggle for native SMS foreground service |
+| `sms_stream_service.dart` | Toggle for the native SMS guard; live in-app SMS events |
+| `threat_sync_service.dart` | Opt-in SMS-threat sync: passes the server address to Kotlin, owns the switch, syncs on resume |
 | `wordpiece_tokenizer.dart` | DistilBERT tokenizer (planned on-device path) |
 
 ## State management
@@ -253,7 +254,7 @@ Three pieces of Kotlin in `android/app/src/main/kotlin/com/cyberguard/ai/`:
 ### `MainActivity.kt` — method-channel bridge
 
 Exposes Android system APIs to Dart over a `MethodChannel` named
-`com.cyberguard.ai/platform`:
+`com.cyberguard.ai/device`:
 
 | Method | Purpose |
 |---|---|
@@ -262,28 +263,49 @@ Exposes Android system APIs to Dart over a `MethodChannel` named
 | `getAppIcon(packageName)` | PNG bytes of an installed app's icon |
 | `getRecentSms(limit)` | Reads last N SMS from `content://sms/inbox` |
 | `openAppSettings()` | Deep-links into per-app settings |
+| `startSmsListener()` / `stopSmsListener()` | Turn the native SMS guard on or off |
+| `configureThreatSync({apiUrl})` | Store the web-console address from `--dart-define` |
+| `isThreatSyncEnabled()` / `setThreatSyncEnabled({enabled})` | The opt-in sync switch |
+| `syncThreatsNow()` | Queue an upload + decision pull with WorkManager |
 
-### `PhishingGuardService.kt` — foreground SMS scanner
+### `SmsReceiver.kt` + `SmsGuard.kt` — background SMS scanner
 
-When the user toggles "Live SMS Phishing Guard" in Settings:
+`SmsReceiver` is declared in the manifest. `SMS_RECEIVED` is on Android's
+implicit-broadcast allowlist, so the OS starts the process to deliver it even
+when nothing of the app is running; no resident service or boot receiver is
+needed. For each message it:
 
-1. Request `RECEIVE_SMS` + `POST_NOTIFICATIONS` runtime permissions
-2. Start a foreground service with `dataSync` type
-3. Register a `SmsReceiver` BroadcastReceiver
-4. On every incoming SMS, run the same regex / keyword checks the Dart
-   side uses (deliberately re-implemented in Kotlin to avoid spinning up
-   a Dart isolate)
-5. If suspicious, post a `NotificationCompat` alert
+1. Publishes the event to `SmsBus`, which feeds the Dart `EventChannel` when
+   the app is open (buffered until it attaches)
+2. Calls `SmsGuard.handle`, which no-ops unless the user turned the guard on
+   in Settings
+3. Runs `NativePhishingDetector` — the same regex / keyword checks the Dart
+   side uses, re-implemented in Kotlin so no Flutter engine starts per SMS
+4. If suspicious, posts a `NotificationCompat` alert
 
-This is the only part of the app that runs without the user opening it.
-It's also the only place where Kotlin re-implements logic that exists
-in Dart — the trade-off is worth it because spinning up a Flutter engine
-per SMS would burn battery.
+This is the only part of the app that runs without the user opening it, and
+the only place Kotlin re-implements logic that exists in Dart.
 
-### `SmsReceiver.kt` + `BootReceiver.kt`
+### `ThreatSync.kt` + `ThreatUploadWorker.kt` — opt-in web sync
 
-Lifecycle management — restart the guard after device boot if the user
-had it enabled.
+When the user turns on "Sync flagged SMS to web console", `SmsGuard.handle`
+also hands each flagged message to `ThreatSync.enqueue`:
+
+1. `SenderMask` reduces the sender to what may leave the phone: business
+   sender IDs stay readable (`VM-HDFCBK` → key `s:HDFCBK`), phone numbers
+   keep their last two digits and get an HMAC key under a per-install secret
+2. The threat joins a capped queue (200) in native `SharedPreferences`, tagged
+   with the signed-in Firebase uid. `QueuedThreat` has no field for the text.
+3. A unique WorkManager job (network constraint, exponential backoff) signs
+   in with the Firebase ID token the Flutter plugin already holds, uploads
+   in batches of 50 to `POST /api/mobile/threats`, then pulls blocked senders
+   and "not a threat" domains from `GET /api/mobile/sync`
+4. `SmsGuard` uses those decisions: a "not a threat" domain no longer alerts,
+   and a blocked sender's message says so in the notification
+
+It is native for the same reason as the scanner: the receiver usually runs
+with no Flutter engine. Items queued under another account are discarded,
+never uploaded, and signing out turns sync off.
 
 ## Data persistence
 
@@ -366,7 +388,8 @@ refresh on the next frame (see
 | Kotlin native bridge | Pure Flutter plugins | Existing plugins for SMS / packages were either dead or read-only |
 | Light theme only | Auto dark mode | Dark mode had contrast bugs across 30+ files; removed cleanly until a full rewrite |
 | HIBP + offline fallback | HIBP-only | Lets users without an API key still see real breach data |
-| Foreground SMS service | Receiver-only | Receiver gets throttled on Android 12+; foreground service keeps it alive |
+| Manifest SMS receiver | Foreground service | `SMS_RECEIVED` is on the implicit-broadcast allowlist, so a manifest receiver is delivered to without a pinned process or a permanent notification |
+| Native SMS-threat sync (WorkManager) | Sync from Dart | The SMS receiver usually runs with no Flutter engine; WorkManager survives process death and waits for network |
 | Single APK | Modular feature delivery | Project scope; can split later via `--split-per-abi` |
 
 ---

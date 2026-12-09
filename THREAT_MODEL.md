@@ -101,6 +101,11 @@ Every input from the untrusted zone is sanitised before reaching the
 trusted zone. The trusted zone never sends raw user data to the
 external zone — only HIBP-prefix hashes.
 
+The one opt-in crossing is **SMS-threat sync** to the user's own CyberGuard
+web console, over HTTPS, authenticated by their Firebase ID token. It carries
+a flagged message's link, on-device verdict, time and masked sender — never
+the text. See [SMS-threat sync](#sms-threat-sync-to-the-web-console-opt-in).
+
 ## STRIDE analysis per module
 
 ### Phishing scanner (URL / SMS / QR)
@@ -176,16 +181,32 @@ latency) + Isolation Forest anomaly score. False positives common on
 guest networks with deliberately weak settings. False negatives:
 sophisticated evil twins that match BSSID *and* MAC.
 
-### Live SMS phishing guard (native foreground service)
+### Live SMS phishing guard (native receiver)
 
 | STRIDE | Threat | Adversary | Control |
 |---|---|---|---|
 | **S** | Carrier-spoofed SMS ("HDFCBK" sender ID) | T1 | We classify the *content*, not the sender — sender ID is unreliable on Indian carriers anyway |
 | **T** | User dismisses our notification and clicks the link | T1 | We warn, we can't block. OS responsibility. |
 | **R** | None | — | — |
-| **I** | SMS body leaks | T6 | **100% native Kotlin classification**. No Dart isolate, no network. SMS body never leaves `PhishingGuardService.kt`. |
+| **I** | SMS body leaks | T6 | **100% native Kotlin classification**. No Dart isolate, no network during the scan. The body never leaves `SmsGuard.handle`; the opt-in sync below receives only the verdict. |
 | **D** | High-volume SMS spam triggers many notifications | T1 | Dedupe by hash; rate-limit one alert per minute |
-| **E** | Service runs in background forever | — | User-toggleable in Settings; foreground type is `dataSync` (least-privileged of the persistent types) |
+| **E** | Code runs in background without consent | — | No resident service: a manifest receiver the OS starts per SMS, which no-ops until the user turns the guard on in Settings |
+
+### SMS-threat sync to the web console (opt-in)
+
+Off by default; needs a build with `CYBERGUARD_API_URL`, a signed-in account,
+the live guard on, and a consent dialog. Code: `ThreatSync.kt`,
+`ThreatUploadWorker.kt`, `web/server/src/routes/mobile.js`.
+
+| STRIDE | Threat | Adversary | Control |
+|---|---|---|---|
+| **S** | Uploading into someone else's account | T6 | Server verifies the Firebase ID token and resolves the account by uid. An email that Firebase has not verified cannot adopt an existing account with that address (409). |
+| **T** | A tampered client under-reports a threat's score | T2 | The server re-scores every link with its own engine; the device score is kept for comparison only |
+| **R** | "I never received that" | — | Each record carries the device id and detection time; the user's web decisions are timestamped |
+| **I** | Message text or a contact's number leaks | T6 | `QueuedThreat` has no text field, and the server's `.strict()` schema rejects an upload carrying any unlisted field. Phone numbers keep only two digits; their key is an HMAC under a per-install secret the server never sees. Records expire after 90 days. |
+| **I** | Next person to sign in inherits the sync | — | Signing out turns sync off; queued items are tagged with the uid and dropped, not uploaded, under any other account |
+| **D** | Upload flood | T1 | Device queue capped at 200, batches of 50, 60 requests/minute per account |
+| **E** | Reading or changing another user's records | T6 | Every query is scoped to the session user; another user's id answers 404 |
 
 ## Cross-cutting controls
 
@@ -284,6 +305,11 @@ Even within our scope, these are honest acknowledgements:
 
 6. **Supply chain.** We pin direct dependencies in `pubspec.lock` but
    transitive deps can still be compromised. No SBOM is generated.
+
+7. **SMS sync tells the server some things.** With sync on, the console
+   operator learns the flagged links, business sender IDs, and when
+   suspicious messages arrived. Number masking is per install, so a number
+   blocked from the web is recognised only by the phone that synced it.
 
 ## Future hardening
 

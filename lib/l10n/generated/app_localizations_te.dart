@@ -555,7 +555,7 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get settingsLocalStorageDesc =>
-      'అన్ని స్కాన్ ఫలితాలు మరియు చరిత్ర మీ పరికరంలో ఎన్‌క్రిప్టెడ్ Hive నిల్వలో నిల్వ చేయబడతాయి. మా సర్వర్‌లకు ఏ డేటా పంపబడదు.';
+      'అన్ని స్కాన్ ఫలితాలు మరియు చరిత్ర మీ పరికరంలో ఎన్‌క్రిప్టెడ్ Hive నిల్వలో నిల్వ చేయబడతాయి. మీరు వెబ్ కన్సోల్‌తో SMS సింక్ ఆన్ చేయకపోతే, మా సర్వర్‌లకు ఏ డేటా పంపబడదు.';
 
   @override
   String get settingsAbout => 'గురించి';
