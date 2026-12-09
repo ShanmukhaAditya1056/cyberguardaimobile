@@ -84,7 +84,7 @@ Each STRIDE entry below is mapped back to the adversaries it addresses.
 │                      TRUSTED ZONE                           │
 │              (the CyberGuard AI process)                    │
 │                                                             │
-│   On-device ML │ Hive (private) │ Native Kotlin services    │
+│   On-device ML │ Hive (encrypted) │ Native Kotlin services  │
 │                                                             │
 └─────────────────────────────────────────────────────────────┘
                             │
@@ -230,9 +230,12 @@ the live guard on, and a consent dialog. Code: `ThreatSync.kt`,
 
 - Hive boxes are stored in the app's private data dir (sandboxed by
   Android).
-- The boxes are **not encrypted**. Android's sandbox keeps other apps
-  out, but root, a forensic image, or a debuggable build reads them as
-  files. See residual risk 8.
+- Every box is encrypted with AES-256 (`HiveAesCipher`). The key is
+  generated on the device and kept in `flutter_secure_storage`, which
+  wraps it with an Android Keystore key — hardware-backed on devices with
+  TEE / StrongBox.
+- With root on the device, the box files are ciphertext; the plaintext
+  needs the Keystore to unwrap the key.
 
 ### Network egress
 
@@ -320,10 +323,6 @@ Even within our scope, these are honest acknowledgements:
    suspicious messages arrived. Number masking is per install, so a number
    blocked from the web is recognised only by the phone that synced it.
 
-8. **Local data is not encrypted at rest.** Scan history, alerts and
-   settings sit in plain Hive boxes. The sandbox protects them from other
-   apps, not from root or a forensic image.
-
 ## Future hardening
 
 The following would close the residual gaps if the project continues:
@@ -334,7 +333,6 @@ The following would close the residual gaps if the project continues:
 | **Model freshness** | Ship a remote-config endpoint to push rule updates without an APK release |
 | **Supply chain** | Generate an SBOM (`cyclonedx-flutter`) per release; pin transitive deps |
 | **Integrity** | Root / debugger detection with warning (not enforcement) |
-| **Data at rest** | Open the Hive boxes with an AES cipher whose key lives in `flutter_secure_storage` (Keystore-backed) |
 | **Cert pinning** | Pin `api.pwnedpasswords.com`'s certificate to defeat hostile MITM proxies |
 | **Tamper** | Verify APK signature at runtime and warn if mismatched |
 | **A11y** | Full TalkBack pass on every screen |

@@ -34,21 +34,15 @@ class BreachRepository {
       throw Exception('Invalid email address');
     }
 
-    // Step 1: Hash on device
+    // Hashed only for local history, which stores the prefix, not the address.
+    // HIBP has no k-anonymity API for accounts, so nothing hashed is sent:
+    // the live lookup below needs the address itself, and only runs with the
+    // user's own key.
     onStep?.call(BreachCheckStep.hashing);
     await Future.delayed(const Duration(milliseconds: 300));
     final prefix = HashUtils.hibpPrefix(email);
 
-    // Step 2: Send prefix to HIBP (k-Anonymity — email prefix for password range)
-    onStep?.call(BreachCheckStep.sendingPrefix);
-    int breachCount = 0;
-    try {
-      breachCount = await _hibp.checkPassword(email);
-    } catch (_) {
-      // Password range API is for passwords — for email we skip this
-    }
-
-    // Step 3: Receive data
+    // Receive data
     onStep?.call(BreachCheckStep.receivingData);
     List<BreachModel> breaches = [];
     String source = 'hibp';
@@ -121,7 +115,7 @@ class BreachRepository {
       credential: email,
       credentialType: 'email',
       isBreached: isBreached,
-      breachCount: breachCount,
+      breachCount: breaches.length,
       breaches: breaches,
       checkedAt: DateTime.now(),
       hashPrefix: prefix,

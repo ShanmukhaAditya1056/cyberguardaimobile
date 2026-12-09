@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import '../../core/constants/app_constants.dart';
 import '../models/alert_model.dart';
@@ -8,6 +12,24 @@ import '../models/wifi_scan_model.dart';
 
 class HiveService {
   static bool _initialized = false;
+
+  /// AES cipher every box is opened with; null only if the Android Keystore
+  /// could not be used at all, in which case the boxes stay as they were.
+  static HiveCipher? _cipher;
+
+  static const _secure = FlutterSecureStorage();
+  static const _keyName = 'hive_aes_key_v1';
+  static String _migratedFlag(String box) => 'hive_encrypted_v1_$box';
+
+  static const _boxNames = [
+    AppConstants.scanResultsBox,
+    AppConstants.alertsBox,
+    AppConstants.wifiScansBox,
+    AppConstants.scoreHistoryBox,
+    AppConstants.settingsBox,
+    AppConstants.appScanCacheBox,
+    AppConstants.prefsBox,
+  ];
 
   static Future<void> init() async {
     if (_initialized) return;
@@ -33,6 +55,9 @@ class HiveService {
       Hive.registerAdapter(AppScanModelAdapter());
     }
 
+    _cipher = await _loadCipher();
+    if (_cipher != null) await _migrateBoxes(_cipher!);
+
     try {
       await _openAllBoxes();
     } catch (_) {
@@ -55,8 +80,8 @@ class HiveService {
   /// this existed, so this also trims each box back to its cap — that first
   /// sweep is the one that reclaims real space.
   static Future<void> sweepExpired() async {
-    final cutoff =
-        DateTime.now().subtract(const Duration(days: AppConstants.retentionDays));
+    final cutoff = DateTime.now()
+        .subtract(const Duration(days: AppConstants.retentionDays));
 
     await _dropOlderThan<ScanResultModel>(_scanBox, cutoff, (r) => r.timestamp);
     await _dropOlderThan<AlertModel>(_alertsBox, cutoff, (a) => a.timestamp);
@@ -117,13 +142,79 @@ class HiveService {
   }
 
   static Future<void> _openAllBoxes() async {
-    await Hive.openBox<ScanResultModel>(AppConstants.scanResultsBox);
-    await Hive.openBox<AlertModel>(AppConstants.alertsBox);
-    await Hive.openBox<WifiScanModel>(AppConstants.wifiScansBox);
-    await Hive.openBox<ScoreEntryModel>(AppConstants.scoreHistoryBox);
-    await Hive.openBox<SettingsModel>(AppConstants.settingsBox);
-    await Hive.openBox<AppScanModel>(AppConstants.appScanCacheBox);
-    await Hive.openBox<String>(AppConstants.prefsBox);
+    final c = _cipher;
+    await Hive.openBox<ScanResultModel>(AppConstants.scanResultsBox,
+        encryptionCipher: c);
+    await Hive.openBox<AlertModel>(AppConstants.alertsBox, encryptionCipher: c);
+    await Hive.openBox<WifiScanModel>(AppConstants.wifiScansBox,
+        encryptionCipher: c);
+    await Hive.openBox<ScoreEntryModel>(AppConstants.scoreHistoryBox,
+        encryptionCipher: c);
+    await Hive.openBox<SettingsModel>(AppConstants.settingsBox,
+        encryptionCipher: c);
+    await Hive.openBox<AppScanModel>(AppConstants.appScanCacheBox,
+        encryptionCipher: c);
+    await Hive.openBox<String>(AppConstants.prefsBox, encryptionCipher: c);
+  }
+
+  // ── Encryption at rest ────────────────────────────────────────────────────
+
+  /// The 256-bit Hive key, kept in flutter_secure_storage (wrapped by the
+  /// Android Keystore), created on first use.
+  static Future<HiveCipher?> _loadCipher() async {
+    String? encoded;
+    try {
+      encoded = await _secure.read(key: _keyName);
+    } catch (_) {
+      // Unreadable: typically an Android backup restored onto a new device,
+      // where the Keystore key that wrapped it does not exist. The boxes it
+      // encrypted are unreadable too; start clean rather than fail forever.
+      try {
+        await _secure.deleteAll();
+      } catch (_) {}
+    }
+    try {
+      if (encoded == null) {
+        encoded = base64Url.encode(Hive.generateSecureKey());
+        await _secure.write(key: _keyName, value: encoded);
+      }
+      return HiveAesCipher(base64Url.decode(encoded));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Re-writes each box still stored in plain text under [cipher], once.
+  ///
+  /// This cannot be left to `openBox(encryptionCipher:)`: Hive reads a plain
+  /// box's frames as corrupt and its crash recovery truncates them, which
+  /// would silently empty every existing install's history.
+  static Future<void> _migrateBoxes(HiveCipher cipher) async {
+    for (final name in _boxNames) {
+      try {
+        if (await _secure.read(key: _migratedFlag(name)) == '1') continue;
+        await encryptPlainBox(name, cipher);
+        await _secure.write(key: _migratedFlag(name), value: '1');
+      } catch (_) {
+        // Left for the open path, whose fallback wipes a box it cannot read.
+      }
+    }
+  }
+
+  /// Copies plain box [name], if it exists, into an encrypted box of the same
+  /// name. Public for tests.
+  @visibleForTesting
+  static Future<void> encryptPlainBox(String name, HiveCipher cipher) async {
+    if (!await Hive.boxExists(name)) return;
+    final plain = await Hive.openBox(name);
+    final data = Map<dynamic, dynamic>.of(plain.toMap());
+    // clear() also detaches each HiveObject from the plain box; without it
+    // Hive refuses to store the same instance in the encrypted one.
+    await plain.clear();
+    await plain.deleteFromDisk();
+    final encrypted = await Hive.openBox(name, encryptionCipher: cipher);
+    await encrypted.putAll(data);
+    await encrypted.close();
   }
 
   /// Simple typed access to the lightweight string-prefs box.

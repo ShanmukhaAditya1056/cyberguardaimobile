@@ -71,25 +71,4 @@ class HibpService {
       throw Exception('Network error: $e');
     }
   }
-
-  /// Get all breaches in HIBP database (for reference)
-  Future<List<BreachModel>> getAllBreaches() async {
-    const url = 'https://haveibeenpwned.com/api/v3/breaches';
-    try {
-      final response = await http.get(
-        Uri.parse(url),
-        headers: {'User-Agent': AppConstants.hibpUserAgent},
-      ).timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data
-            .map((b) => BreachModel.fromJson(Map<String, dynamic>.from(b)))
-            .toList();
-      }
-      return [];
-    } catch (e) {
-      return [];
-    }
-  }
 }

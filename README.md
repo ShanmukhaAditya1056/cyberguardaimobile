@@ -81,7 +81,7 @@ detection, and zero server dependency** — small enough to ship in a
 | 11 | Onboarding flow | 5-screen Lottie-animated walkthrough | ✓ |
 | 12 | 4-language localisation | English / हिन्दी / தமிழ் / తెలుగు via ARB | ✓ |
 | 13 | k-Anonymity privacy | Password checks: SHA-1 prefix lookup, never full hash | ✓ |
-| 14 | Local-only storage | Hive in app-private storage (not encrypted at rest) | ✓ |
+| 14 | Local-only storage | Hive, AES-256 with a Keystore-wrapped key (`flutter_secure_storage`) | ✓ |
 | 15 | Theme | Light theme (dark removed pending redesign) | ✓ |
 
 ## Platforms
@@ -142,7 +142,7 @@ parity with the Dart app, and the privacy model for a server-backed build.
         │                    │                    │
         ▼                    ▼                    ▼
   On-device ML       Hive (local DB)       Platform channels
-  (JSON trees)       (app-private)          (Kotlin native)
+  (JSON trees)       (encrypted)            (Kotlin native)
                                                   │
                                                   ▼
                                     Android APIs (WifiManager,
@@ -184,14 +184,14 @@ Dart on the UI thread in under 10 ms, and ship as part of the APK's
 | "Nothing leaves without a feature you use" | Every destination is in the table below. `grep -rE 'https?://' lib/` finds the fixed ones; Firebase and the sync address come from build configuration. |
 | "Passwords never transmitted" | k-Anonymity: SHA-1 the input, send only the first 5 chars, match the rest locally. Same protocol Google's Password Checkup uses. |
 | "SMS text never leaves the phone" | Classification is 100% native Kotlin (`SmsGuard.kt`), with no Dart runtime during a background scan. The opt-in web sync uploads only the flagged link, on-device score and reasons, time, and sender — business IDs as-is, phone numbers reduced to their last two digits. The queue type `QueuedThreat` has no field for the text, and the server's schema rejects any field it does not list. |
-| "Storage is local" | Hive boxes in the app's private directory, sandboxed by Android. They are **not** encrypted at rest: `flutter_secure_storage` is a dependency, but no box is opened with a cipher yet. |
+| "Storage is local + encrypted" | Every Hive box is opened with AES-256 (`HiveAesCipher`); the key is generated on the device and kept in `flutter_secure_storage`, wrapped by the Android Keystore. See `lib/data/services/hive_service.dart`. |
 | "No analytics" | No Sentry / Crashlytics / Mixpanel / Firebase Analytics in [`pubspec.yaml`](pubspec.yaml). Firebase is used for sign-in only. |
 
 Everything the Android app can send, and when:
 
 | Destination | What is sent | When |
 |---|---|---|
-| `api.pwnedpasswords.com/range/` | First 5 hex chars of a SHA-1 hash | Password and email checks |
+| `api.pwnedpasswords.com/range/` | First 5 hex chars of a SHA-1 hash | Password check |
 | `haveibeenpwned.com/api/v3/breachedaccount/` | The email address | Email check, only after you enter your own HIBP API key |
 | `safebrowsing.googleapis.com` | The link being checked | Link interceptor, only with *Cloud threat intel* on (default off) and a key in the build |
 | Firebase Auth / Google Sign-In | Your sign-in credentials | Signing in, in builds with `google-services.json` |

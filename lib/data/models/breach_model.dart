@@ -88,7 +88,7 @@ class BreachCheckResult {
   final String credential;
   final String credentialType; // 'email' or 'phone'
   final bool isBreached;
-  final int breachCount; // password breach count from HIBP range API
+  final int breachCount; // password: times seen (range API); email: breaches found
   final List<BreachModel> breaches; // from breachedaccount API
   final DateTime checkedAt;
   final String hashPrefix;

@@ -67,7 +67,7 @@ Everything below is a consequence of those three rules.
      ▼                 ▼                   ▼                   ▼
 ┌──────────┐   ┌──────────────┐   ┌─────────────────┐   ┌───────────────┐
 │ ML Svc   │   │  Hive (DB)   │   │ Platform Channel│   │ External API  │
-│ (Dart)   │   │  app-private │   │ ↓               │   │ (per feature) │
+│ (Dart)   │   │  encrypted   │   │ ↓               │   │ (per feature) │
 │          │   │              │   │ MainActivity.kt │   │               │
 │ tree-walk│   │ scan history │   │ ↓               │   │ HIBP          │
 │ JSON     │   │ alerts       │   │ WifiManager     │   │ Safe Browsing │
@@ -323,10 +323,18 @@ storage:
 | `breach_history` | Past breach lookups (just the input + verdict) |
 | `score_history` | 7 most recent unified security scores for the chart |
 
-Hive boxes are **not** encrypted at rest. They live in the app's private
-directory, which Android's sandbox keeps from other apps, but root access
-would read them. `flutter_secure_storage` is in `pubspec.yaml` and could hold
-a Hive AES key; nothing uses it yet.
+Every box is opened with `HiveAesCipher` (AES-256). The key is generated on
+the device on first launch and stored in `flutter_secure_storage`, which wraps
+it with an Android Keystore key, so root access to the data directory alone
+does not yield plaintext.
+
+Installs from before encryption hold plain boxes, and opening one of those with
+a cipher does not fail: Hive's crash recovery reads every frame as corrupt and
+truncates it. So `HiveService.init` first re-writes each plain box under the
+cipher, once, and records that per box in secure storage. If the key cannot be
+read (typically a backup restored onto a new device, whose Keystore never held
+it), the encrypted boxes are unreadable anyway, so a new key is made and they
+start empty.
 
 ## Localisation
 
