@@ -234,11 +234,30 @@ class MainActivity : FlutterActivity() {
             }
             Intent.ACTION_SEND -> {
                 val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: return null
-                // Shared text may be "Check this out https://… 🔗" — grab the URL.
-                Regex("""https?://\S+""").find(text)?.value
+                // Shared text may be "Check this out https://… 🔗" — grab the URL,
+                // minus sentence punctuation stuck to its end ("(see https://x.com).").
+                Regex("""https?://\S+""").find(text)?.value?.let(::trimTrailingPunctuation)
             }
             else -> null
         }
+    }
+
+    /// Strips sentence punctuation from the end of a URL. A closing bracket
+    /// is only stripped when it has no opener inside the URL, so links like
+    /// https://en.wikipedia.org/wiki/Foo_(bar) survive intact.
+    private fun trimTrailingPunctuation(url: String): String {
+        var u = url
+        while (u.isNotEmpty()) {
+            val strip = when (u.last()) {
+                '.', ',', ';', ':', '!', '?', '"', '\'' -> true
+                ')' -> u.count { it == ')' } > u.count { it == '(' }
+                ']' -> u.count { it == ']' } > u.count { it == '[' }
+                else -> false
+            }
+            if (!strip) break
+            u = u.dropLast(1)
+        }
+        return u
     }
 
     /// Friendly label for the app that handed us the link (best effort).
@@ -544,10 +563,24 @@ class MainActivity : FlutterActivity() {
             val isWifi = true
             val hasInternet = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) ?: false
 
-            // Detect encryption via scanResults capabilities string for this BSSID.
-            // Requires location permission to be granted; otherwise scanResults is empty.
+            // Android 12+ reports the connected network's security type
+            // directly. Prefer it: the scan-result fallback below finds
+            // nothing whenever the OS has throttled scans, and an open network
+            // would then be reported as secured.
+            val securityType =
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    wifiInfo?.currentSecurityType ?: WifiInfo.SECURITY_TYPE_UNKNOWN
+                } else {
+                    WifiInfo.SECURITY_TYPE_UNKNOWN
+                }
+
+            // Otherwise detect encryption via the scanResults capabilities
+            // string for this BSSID. Requires location permission to be
+            // granted; otherwise scanResults is empty.
             var isSecured = true
-            try {
+            if (securityType != WifiInfo.SECURITY_TYPE_UNKNOWN) {
+                isSecured = securityType != WifiInfo.SECURITY_TYPE_OPEN
+            } else try {
                 val results = wifiManager?.scanResults ?: emptyList()
                 val match = results.firstOrNull { it.BSSID.equals(bssid, ignoreCase = true) }
                 val caps = match?.capabilities ?: ""
@@ -646,15 +679,19 @@ class MainActivity : FlutterActivity() {
         val messages = mutableListOf<Map<String, String>>()
         try {
             // Pull a large window of recent SMS — covers months of history.
+            // The cap is applied while reading rather than as "LIMIT" in the
+            // sort order: providers are free to reject SQL smuggled into
+            // sortOrder, and the exception below would hide that as an empty
+            // inbox.
             val cursor = contentResolver.query(
                 Uri.parse("content://sms/inbox"),
                 arrayOf("address", "body", "date"),
                 null,
                 null,
-                "date DESC LIMIT 500"
+                "date DESC"
             )
             cursor?.use {
-                while (it.moveToNext()) {
+                while (messages.size < 500 && it.moveToNext()) {
                     messages.add(
                         mapOf(
                             "address" to (it.getString(0) ?: ""),

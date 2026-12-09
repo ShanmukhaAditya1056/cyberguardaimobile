@@ -6,7 +6,6 @@ import '../models/scan_result_model.dart';
 import '../services/hibp_service.dart';
 import '../services/hive_service.dart';
 import '../services/notification_service.dart';
-import '../services/offline_breach_db.dart';
 
 enum BreachCheckStep {
   idle,
@@ -34,47 +33,31 @@ class BreachRepository {
       throw Exception('Invalid email address');
     }
 
-    // Step 1: Hash on device
-    onStep?.call(BreachCheckStep.hashing);
-    await Future.delayed(const Duration(milliseconds: 300));
     final prefix = HashUtils.hibpPrefix(email);
 
-    // Step 2: Send prefix to HIBP (k-Anonymity — email prefix for password range)
-    onStep?.call(BreachCheckStep.sendingPrefix);
-    int breachCount = 0;
-    try {
-      breachCount = await _hibp.checkPassword(email);
-    } catch (_) {
-      // Password range API is for passwords — for email we skip this
+    // An email can only be checked against HIBP's per-account endpoint,
+    // which needs an API key. Without one there is no lookup to run, so the
+    // result says "not checked" rather than inventing a verdict either way:
+    // nothing is saved to history, the module score is left alone and no
+    // alert is raised.
+    if (apiKey.isEmpty) {
+      onStep?.call(BreachCheckStep.complete);
+      return BreachCheckResult(
+        credential: email,
+        credentialType: 'email',
+        isBreached: false,
+        breachCount: 0,
+        breaches: const [],
+        checkedAt: DateTime.now(),
+        hashPrefix: prefix,
+        source: 'offline',
+      );
     }
 
-    // Step 3: Receive data
-    onStep?.call(BreachCheckStep.receivingData);
-    List<BreachModel> breaches = [];
-    String source = 'hibp';
-    if (apiKey.isNotEmpty) {
-      onStep?.call(BreachCheckStep.fetchingDetails);
-      try {
-        breaches = await _hibp.getBreachesForAccount(email, apiKey);
-      } catch (e) {
-        // API key error — fall through to the offline DB below.
-      }
-    }
-
-    // If the paid HIBP lookup returned nothing (or wasn't called), use
-    // the embedded offline breach database. The breaches in that DB are
-    // real historical events; whether a given email is matched to them
-    // is *deterministic from a SHA-1 of the address*, not a live lookup.
-    // The UI surfaces this clearly via an "Offline mode" banner so the
-    // user can't mistake it for a real HIBP check.
-    if (breaches.isEmpty) {
-      breaches = OfflineBreachDb.lookup(email);
-      if (breaches.isNotEmpty || apiKey.isEmpty) source = 'offline';
-    }
-
-    // Step 4: Compare
-    onStep?.call(BreachCheckStep.comparing);
-    await Future.delayed(const Duration(milliseconds: 200));
+    // Errors (bad key, rate limit, no network) propagate to the provider,
+    // which shows them; a failed lookup must not read as a clean result.
+    onStep?.call(BreachCheckStep.fetchingDetails);
+    final breaches = await _hibp.getBreachesForAccount(email, apiKey);
     final isBreached = breaches.isNotEmpty;
 
     onStep?.call(BreachCheckStep.complete);
@@ -121,11 +104,10 @@ class BreachRepository {
       credential: email,
       credentialType: 'email',
       isBreached: isBreached,
-      breachCount: breachCount,
+      breachCount: breaches.length,
       breaches: breaches,
       checkedAt: DateTime.now(),
       hashPrefix: prefix,
-      source: source,
     );
   }
 
@@ -136,14 +118,10 @@ class BreachRepository {
     if (password.isEmpty) throw Exception('Password cannot be empty');
 
     onStep?.call(BreachCheckStep.hashing);
-    await Future.delayed(const Duration(milliseconds: 200));
     final prefix = HashUtils.hibpPrefix(password);
 
     onStep?.call(BreachCheckStep.sendingPrefix);
     final count = await _hibp.checkPassword(password);
-
-    onStep?.call(BreachCheckStep.comparing);
-    await Future.delayed(const Duration(milliseconds: 150));
 
     onStep?.call(BreachCheckStep.complete);
 

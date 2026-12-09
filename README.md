@@ -42,12 +42,13 @@ the four most common attack surfaces:
 | **Phishing SMS** | Native Kotlin foreground service inspects every incoming SMS for phishing links and notifies in real time. |
 | **Phishing QR codes** | Live camera scan and gallery upload; decoded URLs go through the same engine. |
 | **Malicious apps** | Pulls every installed app's permission set, runs Random Forest + LightGBM + GNN ensemble, flags stalkerware / banking trojans / sideloaded droppers. |
-| **Credential breaches** | HIBP k-Anonymity lookup for emails (only first 5 chars of SHA-1 leave the device); offline 10-breach fallback when no API key is configured. |
+| **Credential breaches** | Passwords: HIBP k-Anonymity lookup (only the first 5 chars of the SHA-1 leave the device). Emails: HIBP account lookup, run only when you add an HIBP API key; without one the email is not checked. |
 | **Unsafe Wi-Fi** | Reads the connected network's encryption, signal, DNS health, latency, and BSSID consistency; Isolation Forest flags anomalous networks. |
 
 Everything is **on-device**. No telemetry, no cloud inference, no data
-collection. The HIBP API call is the only network egress and it uses
-k-Anonymity — your email is never transmitted in any form.
+collection. HIBP is the only scanning egress. The password check uses
+k-Anonymity, so the password never leaves the device. The email check
+sends the address to HIBP, and only if you have added an HIBP API key.
 
 ## Why it exists
 
@@ -70,7 +71,7 @@ detection, and zero server dependency** — small enough to ship in a
 | 3 | Phishing QR scanner | `mobile_scanner` (camera + gallery image decode) | ✓ |
 | 4 | Malware app analyser | RF + LightGBM + GNN ensemble (35/40/25 weights) | ✓ |
 | 5 | App permission deep-dive | SHAP feature explanations per app | ✓ |
-| 6 | Breach monitor (email) | HIBP k-Anonymity API + offline DB fallback | ✓ |
+| 6 | Breach monitor (email + password) | HIBP account API (email, needs key) + k-Anonymity range API (password) | ✓ |
 | 7 | Wi-Fi safety scanner | 8-feature Isolation Forest + rules | ✓ |
 | 8 | Real-time threat alerts | `flutter_local_notifications` + Hive log | ✓ |
 | 9 | Unified security score | Weighted sum across 4 modules, 7-day history | ✓ |
@@ -238,8 +239,8 @@ Needs Node 20+ and a MongoDB instance. Full setup in
 
 ### Optional: configure HIBP API key
 
-The Breach Monitor falls back to a 10-breach offline DB without an API
-key. For full coverage of 14B+ records, get a free key at
+Without an API key the Breach Monitor can check passwords but not
+emails: an email check reports "not checked". To check emails, get a key at
 [haveibeenpwned.com/API/Key](https://haveibeenpwned.com/API/Key) and
 paste it under Settings → Have I Been Pwned API Key.
 

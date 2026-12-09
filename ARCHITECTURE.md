@@ -144,8 +144,7 @@ Repositories are pure Dart, easy to unit-test without mocking the UI.
 | `malware_ml_service.dart` | App feature extraction + RF/LGBM ensemble |
 | `malware_gnn_service.dart` | GNN message-passing inference (Dart port) |
 | `wifi_ml_service.dart` | Isolation Forest scoring |
-| `hibp_service.dart` | k-Anonymity password / email lookups |
-| `offline_breach_db.dart` | Deterministic 10-breach fallback |
+| `hibp_service.dart` | k-Anonymity password lookup; per-account email lookup (API key) |
 | `platform_channel_service.dart` | Bridge to Kotlin (Wi-Fi, apps, SMS) |
 | `hive_service.dart` | Persistent storage (alerts, scans, settings) |
 | `notification_service.dart` | `flutter_local_notifications` wrapper |
@@ -365,7 +364,7 @@ refresh on the next frame (see
 | JSON tree-walk | TFLite | Smaller binary, no native deps, identical accuracy |
 | Kotlin native bridge | Pure Flutter plugins | Existing plugins for SMS / packages were either dead or read-only |
 | Light theme only | Auto dark mode | Dark mode had contrast bugs across 30+ files; removed cleanly until a full rewrite |
-| HIBP + offline fallback | HIBP-only | Lets users without an API key still see real breach data |
+| HIBP-only, no fallback | Offline breach DB | An offline DB cannot know whether an address was in a breach; without a key the email is reported as not checked |
 | Foreground SMS service | Receiver-only | Receiver gets throttled on Android 12+; foreground service keeps it alive |
 | Single APK | Modular feature delivery | Project scope; can split later via `--split-per-abi` |
 

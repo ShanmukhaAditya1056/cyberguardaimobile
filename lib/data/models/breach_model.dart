@@ -86,16 +86,17 @@ class BreachModel {
 
 class BreachCheckResult {
   final String credential;
-  final String credentialType; // 'email' or 'phone'
+  final String credentialType; // 'email' or 'password'
   final bool isBreached;
-  final int breachCount; // password breach count from HIBP range API
+  /// Password: times seen in the HIBP range API. Email: breaches found.
+  final int breachCount;
   final List<BreachModel> breaches; // from breachedaccount API
   final DateTime checkedAt;
   final String hashPrefix;
-  /// `'hibp'` when results came from the paid HIBP `/breachedaccount`
-  /// endpoint, `'offline'` when they came from the embedded curated
-  /// breach DB (no API key configured). UI shows a clear banner in the
-  /// offline case so users know the result isn't live.
+  /// `'hibp'` when a live HIBP lookup ran. `'offline'` when an email was
+  /// not checked at all because no HIBP API key is configured: the result
+  /// is neither breached nor clean, and the UI says so instead of showing
+  /// a verdict.
   final String source;
 
   const BreachCheckResult({

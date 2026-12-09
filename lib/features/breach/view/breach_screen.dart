@@ -88,13 +88,11 @@ class _BreachScreenState extends ConsumerState<BreachScreen> {
           const SizedBox(height: 16),
           if (state.error != null)
             _ErrorBanner(message: state.error!)
-          else if (state.result != null) ...[
-            if (state.result!.source == 'offline')
-              _OfflineSourceBanner(),
-            if (state.result!.source == 'offline')
-              const SizedBox(height: 12),
-            _ResultSection(result: state.result!, isEmail: _isEmail),
-          ] else if (!state.isChecking)
+          else if (state.result != null)
+            state.result!.source == 'offline'
+                ? _OfflineSourceBanner()
+                : _ResultSection(result: state.result!, isEmail: _isEmail)
+          else if (!state.isChecking)
             const SizedBox.shrink(),
           if (state.history.isNotEmpty) ...[
             const SizedBox(height: 24),
@@ -189,8 +187,8 @@ class _InputSection extends StatelessWidget {
                   onTap: () => onModeSwitch(true)),
               const SizedBox(width: 20),
               _Tab(
-                  label: AppLocalizations.of(context)!.breachTabPhone,
-                  icon: Icons.phone_outlined,
+                  label: AppLocalizations.of(context)!.breachTabPassword,
+                  icon: Icons.lock_outline,
                   selected: !isEmail,
                   onTap: () => onModeSwitch(false)),
             ],
@@ -208,7 +206,10 @@ class _InputSection extends StatelessWidget {
             onSubmitted: (_) => onCheck?.call(),
             keyboardType: isEmail
                 ? TextInputType.emailAddress
-                : TextInputType.phone,
+                : TextInputType.visiblePassword,
+            obscureText: !isEmail,
+            autocorrect: false,
+            enableSuggestions: isEmail,
             textInputAction: TextInputAction.go,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -218,18 +219,11 @@ class _InputSection extends StatelessWidget {
             decoration: InputDecoration(
               hintText: isEmail
                   ? AppLocalizations.of(context)!.breachInputHintEmail
-                  : AppLocalizations.of(context)!.breachInputHintPhone,
+                  : AppLocalizations.of(context)!.breachInputHintPassword,
               prefixIcon: Icon(
-                isEmail ? Icons.email_outlined : Icons.phone_outlined,
+                isEmail ? Icons.email_outlined : Icons.lock_outline,
                 color: AppColors.textMedium,
                 size: 18,
-              ),
-              prefixText: !isEmail ? '+91 ' : null,
-              prefixStyle: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 15,
-                color: AppColors.textOn(context),
-                fontWeight: FontWeight.w600,
               ),
               filled: true,
               fillColor: isDark
@@ -405,7 +399,7 @@ class _NoBreachCard extends StatelessWidget {
           Text(
             isEmail
                 ? AppLocalizations.of(context)!.breachNoBreachesEmailDesc
-                : AppLocalizations.of(context)!.breachNoBreachesPhoneDesc,
+                : AppLocalizations.of(context)!.breachNoBreachesPasswordDesc,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Inter',
@@ -516,7 +510,10 @@ class _BreachFoundCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                '${result.breaches.length} breach${result.breaches.length != 1 ? 'es' : ''} found',
+                isEmail
+                    ? '${result.breaches.length} breach${result.breaches.length != 1 ? 'es' : ''} found'
+                    : AppLocalizations.of(context)!
+                        .breachPasswordFoundTitle(result.breachCount),
                 style: const TextStyle(
                   fontFamily: 'Inter',
                   fontSize: 20,
@@ -528,7 +525,7 @@ class _BreachFoundCard extends StatelessWidget {
               Text(
                 isEmail
                     ? AppLocalizations.of(context)!.breachFoundEmail
-                    : AppLocalizations.of(context)!.breachFoundPhone,
+                    : AppLocalizations.of(context)!.breachFoundPassword,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontFamily: 'Inter',

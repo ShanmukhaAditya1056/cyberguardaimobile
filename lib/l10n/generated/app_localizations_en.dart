@@ -283,17 +283,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get breachTabEmail => 'Email';
 
   @override
-  String get breachTabPhone => 'Phone Number';
+  String get breachTabPassword => 'Password';
 
   @override
   String get breachInputHintEmail => 'Enter your email address';
 
   @override
-  String get breachInputHintPhone => 'Enter your 10-digit number';
+  String get breachInputHintPassword => 'Enter a password to check';
 
   @override
   String get breachPrivacyFooter =>
-      'k-Anonymity protected · Your data never leaves this device';
+      'Passwords are checked with k-Anonymity · Emails are sent to HIBP only if you add an API key';
 
   @override
   String get breachNoBreaches => 'No breaches found';
@@ -303,8 +303,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Good news! Your email wasn\'t found in any known data breach.';
 
   @override
-  String get breachNoBreachesPhoneDesc =>
-      'Good news! This phone number wasn\'t found in any known data breach.';
+  String get breachNoBreachesPasswordDesc =>
+      'Good news! This password wasn\'t found in any known data breach.';
 
   @override
   String get breachCheckedCount => 'Checked 12,454,308,593 records';
@@ -322,20 +322,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get breachPwManager => 'Use a password manager';
 
   @override
-  String get breachOfflineBannerTitle =>
-      'Showing results from offline database';
+  String get breachOfflineBannerTitle => 'Email not checked';
 
   @override
   String get breachOfflineBannerBody =>
-      'These are real historical breaches but the match is derived from a local hash of your email, not a live HIBP lookup. Configure a free HIBP API key in Settings for live verification.';
+      'Checking an email against breach records needs an HIBP API key. Add one in Settings to check this address. Nothing was looked up, so this is not a clean result.';
 
   @override
   String get breachFoundEmail =>
       'Your email was exposed in the following breaches:';
 
   @override
-  String get breachFoundPhone =>
-      'This number was exposed in the following breaches:';
+  String get breachFoundPassword =>
+      'This password has appeared in public data breaches. Stop using it and change it everywhere you use it.';
+
+  @override
+  String breachPasswordFoundTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Seen $count times in breaches',
+      one: 'Seen once in breaches',
+    );
+    return '$_temp0';
+  }
 
   @override
   String breachAccountsAffected(String count) {
