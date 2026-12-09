@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard.jsx';
 import Defense from './pages/Defense.jsx';
 import Login from './pages/Login.jsx';
 import Malware from './pages/Malware.jsx';
+import Messages from './pages/Messages.jsx';
 import Phishing from './pages/Phishing.jsx';
 import Settings from './pages/Settings.jsx';
 import Wifi from './pages/Wifi.jsx';
@@ -88,6 +89,15 @@ function Rail() {
       ))}
 
       <div className="rail-section">Account</div>
+      {/* Account, not Scanners: it holds what the phone signed in to the same
+          account has synced, and is empty for anyone not paired. */}
+      <NavLink
+        to="/messages"
+        className={({ isActive }) => (isActive ? 'rail-link active' : 'rail-link')}
+      >
+        <Icon name="mark_email_unread" size={18} />
+        Messages
+      </NavLink>
       <NavLink
         to="/alerts"
         className={({ isActive }) => (isActive ? 'rail-link active' : 'rail-link')}
@@ -166,6 +176,7 @@ export default function App() {
                 <Route path="/breach" element={<Breach />} />
                 <Route path="/wifi" element={<Wifi />} />
                 <Route path="/defense" element={<Defense />} />
+                <Route path="/messages" element={<Messages />} />
                 <Route path="/alerts" element={<Alerts />} />
                 <Route path="/settings" element={<Settings />} />
                 <Route path="*" element={<Navigate to="/dashboard" replace />} />

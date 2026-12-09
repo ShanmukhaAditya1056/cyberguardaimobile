@@ -115,6 +115,21 @@ export const api = {
       request('/defense/screenshot', { method: 'POST', body: { text } }),
   },
 
+  /** SMS threats synced from the phone signed in to the same account. */
+  messages: {
+    list: (params = {}) => {
+      const qs = new URLSearchParams(params).toString();
+      return request(`/messages${qs ? `?${qs}` : ''}`);
+    },
+    setStatus: (id, status) =>
+      request(`/messages/${id}`, { method: 'PATCH', body: { status } }),
+    remove: (id) => request(`/messages/${id}`, { method: 'DELETE' }),
+    blocked: () => request('/messages/blocked'),
+    block: (threatId) =>
+      request('/messages/blocked', { method: 'POST', body: { threatId } }),
+    unblock: (id) => request(`/messages/blocked/${id}`, { method: 'DELETE' }),
+  },
+
   dashboard: {
     summary: () => request('/dashboard'),
     alerts: (params = {}) => {
