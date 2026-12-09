@@ -13,6 +13,8 @@ import breachRoutes from './routes/breach.js';
 import dashboardRoutes from './routes/dashboard.js';
 import fusionRoutes from './routes/fusion.js';
 import malwareRoutes from './routes/malware.js';
+import messageRoutes from './routes/messages.js';
+import mobileRoutes from './routes/mobile.js';
 import phishingRoutes from './routes/phishing.js';
 import wifiRoutes from './routes/wifi.js';
 
@@ -120,6 +122,10 @@ export function createApp(readiness = () => ({ ready: true })) {
   // Threat fusion, the arbitration log, predictive risk and the scam-text
   // classifier — the four proactive-defence features ported from the app.
   app.use('/api/defense', fusionRoutes);
+  // SMS threats synced from the phone: uploads from the app (Firebase bearer
+  // token) and the console's triage view of them (session cookie).
+  app.use('/api/mobile', mobileRoutes);
+  app.use('/api/messages', messageRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

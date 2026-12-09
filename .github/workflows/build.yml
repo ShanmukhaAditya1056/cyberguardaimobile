@@ -60,9 +60,10 @@ jobs:
     name: Web (MERN)
     runs-on: ubuntu-latest
     services:
-      # The main suite needs no database on purpose, so it runs on a clean
-      # checkout. The e2e harness does, and it is worth running here because it
-      # covers the per-account isolation checks nothing else does.
+      # The e2e harness and the SMS-sync suite (test/messages.test.js) use
+      # this. Locally that suite starts an in-memory MongoDB instead; here it
+      # is pointed at the service so CI does not download a mongod binary.
+      # The rest of the server suite needs no database.
       mongo:
         image: mongo:7
         ports: ['27017:27017']
@@ -83,9 +84,11 @@ jobs:
       - run: npm ci
         working-directory: web
 
-      - name: Server tests (no database)
+      - name: Server tests
         run: npm test --workspace server
         working-directory: web
+        env:
+          TEST_MONGO_URI: mongodb://127.0.0.1:27017/cyberguard_test
 
       - name: End-to-end (real MongoDB)
         run: npm run test:e2e --workspace server

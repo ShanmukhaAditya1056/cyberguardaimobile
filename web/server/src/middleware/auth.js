@@ -2,6 +2,8 @@ import jwt from 'jsonwebtoken';
 
 import { config } from '../config/env.js';
 import { User } from '../models/User.js';
+import { verifyIdToken } from '../services/firebaseAdmin.js';
+import { resolveFirebaseUser } from '../services/firebaseUser.js';
 
 /**
  * Session handling.
@@ -78,4 +80,30 @@ export async function optionalAuth(req, _res, next) {
     req.user = undefined;
   }
   return next();
+}
+
+/**
+ * Authenticates the phone: `Authorization: Bearer <Firebase ID token>`.
+ *
+ * The app never holds this API's session cookie — it signs in to Firebase
+ * directly — so its routes take the ID token on every call instead. The token
+ * is short-lived (an hour) and the app refreshes it itself, so nothing
+ * long-lived is ever stored on the device for this server.
+ *
+ * Deliberately ignores the cookie, and `requireAuth` ignores bearer tokens:
+ * each route family has exactly one way in, so a browser session cannot reach
+ * the upload routes and a stolen phone token cannot drive the web console.
+ */
+export async function requireFirebaseBearer(req, res, next) {
+  const match = /^Bearer\s+(\S+)$/i.exec(req.get('authorization') ?? '');
+  if (!match) {
+    return res.status(401).json({ error: 'Sign in on the app to sync' });
+  }
+  try {
+    const claims = await verifyIdToken(match[1]);
+    req.user = await resolveFirebaseUser(claims);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
 }

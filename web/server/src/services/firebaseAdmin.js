@@ -22,6 +22,22 @@ let app = null;
 let auth = null;
 let initError = '';
 let initialised = false;
+let verifierOverride = null;
+
+/**
+ * Test-only: replaces ID-token verification with [fn], or restores the real
+ * one when [fn] is null.
+ *
+ * The suites cannot mint real Firebase tokens — that needs a live project —
+ * yet the account-linking rules and the app-facing routes are exactly what
+ * must be tested. Refused in production, so it cannot become a way in.
+ */
+export function setTokenVerifierForTests(fn) {
+  if (config.isProduction) {
+    throw new Error('setTokenVerifierForTests is not available in production');
+  }
+  verifierOverride = fn;
+}
 
 function credentialFrom(admin, raw) {
   if (!raw) return null;
@@ -82,6 +98,7 @@ export async function configurationError() {
  * sign-in rather than presented on every call.
  */
 export async function verifyIdToken(idToken) {
+  if (verifierOverride) return verifierOverride(idToken);
   await init();
   if (!auth) {
     const err = new Error(
