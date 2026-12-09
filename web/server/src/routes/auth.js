@@ -6,6 +6,7 @@ import { asyncRoute } from '../middleware/errors.js';
 import { clearSession, issueSession, requireAuth } from '../middleware/auth.js';
 import { User } from '../models/User.js';
 import { verifyIdToken } from '../services/firebaseAdmin.js';
+import { resolveFirebaseUser } from '../services/firebaseUser.js';
 
 const router = Router();
 
@@ -99,39 +100,9 @@ router.post(
 
     // Throws 501 when Firebase is unconfigured, 401 when the token is bad.
     const claims = await verifyIdToken(idToken);
-
-    // Firebase allows an account with no email — phone and anonymous sign-in.
-    // Neither is offered here, and history keyed by a blank address would
-    // collide across users, so it is refused rather than half-supported.
-    const email = claims.email?.toLowerCase().trim();
-    if (!email) {
-      return res.status(400).json({
-        error: 'That sign-in method has no email address, which this app needs.',
-      });
-    }
-
-    let user = await User.findOne({ firebaseUid: claims.uid });
-
-    if (!user) {
-      // Same person, previously registered locally with this address: adopt
-      // the existing account rather than stranding its history behind a second
-      // one. The address is proof enough only because Firebase verified it.
-      user = await User.findOne({ email });
-      if (user) {
-        user.firebaseUid = claims.uid;
-      } else {
-        user = new User({ email, firebaseUid: claims.uid });
-      }
-    }
-
-    // Keep the address in step: changing it in Firebase must not leave this
-    // record pointing at the old one.
-    user.email = email;
-    if (!user.displayName && claims.name) {
-      user.displayName = String(claims.name).slice(0, 80);
-    }
-    user.lastLoginAt = new Date();
-    await user.save();
+    // Throws 400 with no email, 409 when an unverified address would adopt
+    // an existing account.
+    const user = await resolveFirebaseUser(claims, { markLogin: true });
 
     issueSession(res, user);
     return res.json({ user: user.toPublic() });
