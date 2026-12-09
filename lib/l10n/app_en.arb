@@ -98,22 +98,30 @@
   "breachInputTitle": "Check if your data was leaked",
   "breachInputSubtitle": "We check across 12+ billion leaked records",
   "breachTabEmail": "Email",
-  "breachTabPhone": "Phone Number",
+  "breachTabPassword": "Password",
   "breachInputHintEmail": "Enter your email address",
-  "breachInputHintPhone": "Enter your 10-digit number",
-  "breachPrivacyFooter": "k-Anonymity protected · Your data never leaves this device",
+  "breachInputHintPassword": "Enter a password to check",
+  "breachPrivacyFooter": "Passwords are checked with k-Anonymity · Emails are sent to HIBP only if you add an API key",
   "breachNoBreaches": "No breaches found",
   "breachNoBreachesEmailDesc": "Good news! Your email wasn't found in any known data breach.",
-  "breachNoBreachesPhoneDesc": "Good news! This phone number wasn't found in any known data breach.",
+  "breachNoBreachesPasswordDesc": "Good news! This password wasn't found in any known data breach.",
   "breachCheckedCount": "Checked 12,454,308,593 records",
   "breachStayProtected": "Stay protected",
   "breachTipUnique": "Use unique passwords for each account",
   "breach2FA": "Enable two-factor authentication",
   "breachPwManager": "Use a password manager",
-  "breachOfflineBannerTitle": "Showing results from offline database",
-  "breachOfflineBannerBody": "These are real historical breaches but the match is derived from a local hash of your email, not a live HIBP lookup. Configure a free HIBP API key in Settings for live verification.",
+  "breachOfflineBannerTitle": "Email not checked",
+  "breachOfflineBannerBody": "Checking an email against breach records needs an HIBP API key. Add one in Settings to check this address. Nothing was looked up, so this is not a clean result.",
   "breachFoundEmail": "Your email was exposed in the following breaches:",
-  "breachFoundPhone": "This number was exposed in the following breaches:",
+  "breachFoundPassword": "This password has appeared in public data breaches. Stop using it and change it everywhere you use it.",
+  "breachPasswordFoundTitle": "{count, plural, =1{Seen once in breaches} other{Seen {count} times in breaches}}",
+  "@breachPasswordFoundTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "breachAccountsAffected": "{count} accounts affected",
   "@breachAccountsAffected": {
     "placeholders": {

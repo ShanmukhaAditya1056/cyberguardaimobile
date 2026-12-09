@@ -26,7 +26,7 @@ class BreachPage extends BasePage {
   }
 
   async waitUntilLoaded() {
-    await this.waitFor(this.input, { as: 'email/phone input' });
+    await this.waitFor(this.input, { as: 'email/password input' });
     return this;
   }
 
@@ -39,8 +39,9 @@ class BreachPage extends BasePage {
     await this.tap(this.checkButton, { as: 'Check breach' });
   }
 
-  async switchToPhoneMode() {
-    await this.tap(this.byText('Phone', { exact: false }), { as: 'Phone tab' });
+  async switchToPasswordMode() {
+    // Exact match: the privacy footer also contains "Passwords".
+    await this.tap(this.byText('Password', { exact: true }), { as: 'Password tab' });
     await this.driver.pause(300);
   }
 

@@ -42,34 +42,34 @@ class HibpService {
     final url = Uri.parse(
         '${AppConstants.hibpBreachBase}$encodedEmail?truncateResponse=false');
 
+    // Only the request itself is wrapped, so the status errors below reach
+    // the user as written instead of re-wrapped as "Network error".
+    final http.Response response;
     try {
-      final response = await http.get(
+      response = await http.get(
         url,
         headers: {
           'User-Agent': AppConstants.hibpUserAgent,
           'hibp-api-key': apiKey,
         },
       ).timeout(_timeout);
-
-      if (response.statusCode == 200) {
-        final List<dynamic> data = json.decode(response.body);
-        return data
-            .map((b) => BreachModel.fromJson(Map<String, dynamic>.from(b)))
-            .toList();
-      } else if (response.statusCode == 404) {
-        return []; // No breaches found
-      } else if (response.statusCode == 401) {
-        throw Exception('Invalid HIBP API key');
-      } else if (response.statusCode == 429) {
-        throw Exception('Rate limited — please wait and try again');
-      }
-      return [];
     } catch (e) {
-      if (e.toString().contains('HIBP') || e.toString().contains('API')) {
-        rethrow;
-      }
       throw Exception('Network error: $e');
     }
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      return data
+          .map((b) => BreachModel.fromJson(Map<String, dynamic>.from(b)))
+          .toList();
+    } else if (response.statusCode == 404) {
+      return []; // No breaches found
+    } else if (response.statusCode == 401) {
+      throw Exception('Invalid HIBP API key');
+    } else if (response.statusCode == 429) {
+      throw Exception('Rate limited — please wait and try again');
+    }
+    throw Exception('HIBP API error: HTTP ${response.statusCode}');
   }
 
   /// Get all breaches in HIBP database (for reference)

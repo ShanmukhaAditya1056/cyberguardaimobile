@@ -282,16 +282,18 @@ class AppLocalizationsTe extends AppLocalizations {
   String get breachTabEmail => 'ఇమెయిల్';
 
   @override
-  String get breachTabPhone => 'ఫోన్ నంబర్';
+  String get breachTabPassword => 'పాస్‌వర్డ్';
 
   @override
   String get breachInputHintEmail => 'మీ ఇమెయిల్ చిరునామా నమోదు చేయండి';
 
   @override
-  String get breachInputHintPhone => 'మీ 10-అంకెల నంబర్ నమోదు చేయండి';
+  String get breachInputHintPassword =>
+      'తనిఖీ చేయడానికి పాస్‌వర్డ్ నమోదు చేయండి';
 
   @override
-  String get breachPrivacyFooter => 'k-అజ్ఞాత రక్షణ · మీ డేటా ఈ పరికరం వదలదు';
+  String get breachPrivacyFooter =>
+      'పాస్‌వర్డ్‌లు k-అజ్ఞాత పద్ధతిలో తనిఖీ చేయబడతాయి · మీరు API కీ జోడిస్తేనే ఇమెయిల్ HIBPకి పంపబడుతుంది';
 
   @override
   String get breachNoBreaches => 'ఏ ఉల్లంఘనలు కనుగొనబడలేదు';
@@ -301,8 +303,8 @@ class AppLocalizationsTe extends AppLocalizations {
       'శుభవార్త! తెలిసిన ఏ డేటా ఉల్లంఘనలోనూ మీ ఇమెయిల్ లేదు.';
 
   @override
-  String get breachNoBreachesPhoneDesc =>
-      'శుభవార్త! తెలిసిన ఏ డేటా ఉల్లంఘనలోనూ ఈ నంబర్ లేదు.';
+  String get breachNoBreachesPasswordDesc =>
+      'శుభవార్త! తెలిసిన ఏ డేటా ఉల్లంఘనలోనూ ఈ పాస్‌వర్డ్ లేదు.';
 
   @override
   String get breachCheckedCount => '12,454,308,593 రికార్డులు తనిఖీ చేయబడ్డాయి';
@@ -321,18 +323,29 @@ class AppLocalizationsTe extends AppLocalizations {
   String get breachPwManager => 'పాస్‌వర్డ్ నిర్వాహకిని ఉపయోగించండి';
 
   @override
-  String get breachOfflineBannerTitle =>
-      'ఆఫ్‌లైన్ డేటాబేస్ నుండి ఫలితాలు చూపబడుతున్నాయి';
+  String get breachOfflineBannerTitle => 'ఇమెయిల్ తనిఖీ చేయబడలేదు';
 
   @override
   String get breachOfflineBannerBody =>
-      'ఇవి నిజమైన చారిత్రాత్మక ఉల్లంఘనలు, కానీ సరిపోలిక మీ ఇమెయిల్ యొక్క స్థానిక హ్యాష్ నుండి తీసుకోబడింది — లైవ్ HIBP లుక్‌అప్ నుండి కాదు. లైవ్ ధృవీకరణ కోసం సెట్టింగ్స్‌లో ఉచిత HIBP API కీని కాన్ఫిగర్ చేయండి.';
+      'ఇమెయిల్‌ను ఉల్లంఘన రికార్డులతో తనిఖీ చేయడానికి HIBP API కీ అవసరం. ఈ చిరునామాను తనిఖీ చేయడానికి సెట్టింగ్స్‌లో కీని జోడించండి. ఎలాంటి లుకప్ జరగలేదు, కాబట్టి ఇది సురక్షిత ఫలితం కాదు.';
 
   @override
   String get breachFoundEmail => 'ఈ ఉల్లంఘనలలో మీ ఇమెయిల్ బయటపెట్టబడింది:';
 
   @override
-  String get breachFoundPhone => 'ఈ ఉల్లంఘనలలో ఈ నంబర్ బయటపెట్టబడింది:';
+  String get breachFoundPassword =>
+      'ఈ పాస్‌వర్డ్ పబ్లిక్ డేటా ఉల్లంఘనలలో కనిపించింది. దీన్ని వాడటం ఆపి, వాడే ప్రతిచోటా మార్చండి.';
+
+  @override
+  String breachPasswordFoundTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'ఉల్లంఘనలలో $count సార్లు కనిపించింది',
+      one: 'ఉల్లంఘనలలో 1 సారి కనిపించింది',
+    );
+    return '$_temp0';
+  }
 
   @override
   String breachAccountsAffected(String count) {

@@ -144,19 +144,19 @@ manifest (e.g. declares few permissions, requests more at runtime).
 | **S** | Phishing site tells user "you've been breached, click here" | T1 | We never link out; results stay in-app |
 | **T** | None | — | — |
 | **R** | User denies they checked a breach | — | History stored locally only; user can delete |
-| **I** | Email transmitted to HIBP | T6 | **k-Anonymity**: SHA-1 hashed locally, only first 5 chars sent |
+| **I** | Email transmitted to HIBP | T6 | Sent only when the user adds an HIBP API key, over HTTPS; HIBP's account API has no k-Anonymity mode |
 | **I** | Password transmitted to HIBP | T6 | Same — SHA-1 prefix only |
-| **D** | HIBP rate-limits the user | T1 indirectly | Offline DB fallback keeps the feature usable |
+| **D** | HIBP rate-limits the user | T1 indirectly | The error is shown; a failed lookup is never reported as a clean result |
 | **E** | None | — | — |
 
-**The k-Anonymity proof.** When a user enters `user@example.com`:
+**The k-Anonymity proof.** When a user checks a password:
 
 1. SHA-1 hash computed locally: `9e7c97801cb4cce87b6c02f9e9aab1d3e6c5d6f9`
 2. Only `9E7C9` (first 5 hex chars) sent to HIBP
 3. HIBP returns ~800 hashes starting with `9E7C9`
 4. Local code matches the remaining 35 chars against that list
 
-At no point does the full email or full hash leave the device. This is
+At no point does the password or its full hash leave the device. This is
 the same protocol Google's Password Checkup uses.
 
 ### Wi-Fi analyser

@@ -283,17 +283,17 @@ class AppLocalizationsTa extends AppLocalizations {
   String get breachTabEmail => 'மின்னஞ்சல்';
 
   @override
-  String get breachTabPhone => 'கைபேசி எண்';
+  String get breachTabPassword => 'கடவுச்சொல்';
 
   @override
   String get breachInputHintEmail => 'உங்கள் மின்னஞ்சல் முகவரியை உள்ளிடவும்';
 
   @override
-  String get breachInputHintPhone => '10-இலக்க எண்ணை உள்ளிடவும்';
+  String get breachInputHintPassword => 'சரிபார்க்க கடவுச்சொல்லை உள்ளிடவும்';
 
   @override
   String get breachPrivacyFooter =>
-      'k-மறைவு பாதுகாப்பு · உங்கள் தரவு இந்த சாதனத்தை விட்டு வெளியேறாது';
+      'கடவுச்சொற்கள் k-மறைவு முறையில் சரிபார்க்கப்படுகின்றன · API சாவி சேர்த்தால் மட்டுமே மின்னஞ்சல் HIBP-க்கு அனுப்பப்படும்';
 
   @override
   String get breachNoBreaches => 'உள்ளீடு கசிவுகள் இல்லை';
@@ -303,8 +303,8 @@ class AppLocalizationsTa extends AppLocalizations {
       'நல்ல செய்தி! உங்கள் மின்னஞ்சல் எந்த அறியப்பட்ட தரவு கசிவிலும் இல்லை.';
 
   @override
-  String get breachNoBreachesPhoneDesc =>
-      'நல்ல செய்தி! இந்தத் தொலைபேசி எண் எந்த அறியப்பட்ட தரவு கசிவிலும் இல்லை.';
+  String get breachNoBreachesPasswordDesc =>
+      'நல்ல செய்தி! இந்தக் கடவுச்சொல் எந்த அறியப்பட்ட தரவு கசிவிலும் இல்லை.';
 
   @override
   String get breachCheckedCount => '12,454,308,593 பதிவுகள் சரிபார்க்கப்பட்டது';
@@ -323,19 +323,30 @@ class AppLocalizationsTa extends AppLocalizations {
   String get breachPwManager => 'கடவுச்சொல் நிர்வாகியைப் பயன்படுத்தவும்';
 
   @override
-  String get breachOfflineBannerTitle =>
-      'ஆஃப்லைன் தரவுத்தளத்திலிருந்து முடிவுகள்';
+  String get breachOfflineBannerTitle => 'மின்னஞ்சல் சரிபார்க்கப்படவில்லை';
 
   @override
   String get breachOfflineBannerBody =>
-      'இவை உண்மையான வரலாற்று கசிவுகள், ஆனால் பொருத்தம் உங்கள் மின்னஞ்சலின் உள்ளூர் ஹாஷிலிருந்து வருகிறது — HIBP நேரடி தேடலில் இருந்து அல்ல. நேரடிச் சரிபார்ப்புக்கு அமைப்புகளில் இலவச HIBP API சாவியை அமைக்கவும்.';
+      'மின்னஞ்சலைக் கசிவுப் பதிவுகளுடன் சரிபார்க்க HIBP API சாவி தேவை. இந்த முகவரியைச் சரிபார்க்க அமைப்புகளில் சாவியைச் சேர்க்கவும். எந்தத் தேடலும் நடக்கவில்லை, எனவே இது பாதுகாப்பான முடிவு அல்ல.';
 
   @override
   String get breachFoundEmail =>
       'உங்கள் மின்னஞ்சல் இந்தக் கசிவுகளில் வெளிப்பட்டது:';
 
   @override
-  String get breachFoundPhone => 'இந்த எண் இந்தக் கசிவுகளில் வெளிப்பட்டது:';
+  String get breachFoundPassword =>
+      'இந்தக் கடவுச்சொல் பொது தரவு கசிவுகளில் தோன்றியுள்ளது. இதைப் பயன்படுத்துவதை நிறுத்தி, பயன்படுத்தும் எல்லா இடங்களிலும் மாற்றவும்.';
+
+  @override
+  String breachPasswordFoundTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'கசிவுகளில் $count முறை காணப்பட்டது',
+      one: 'கசிவுகளில் 1 முறை காணப்பட்டது',
+    );
+    return '$_temp0';
+  }
 
   @override
   String breachAccountsAffected(String count) {

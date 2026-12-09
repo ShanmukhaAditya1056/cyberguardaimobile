@@ -606,11 +606,11 @@ abstract class AppLocalizations {
   /// **'Email'**
   String get breachTabEmail;
 
-  /// No description provided for @breachTabPhone.
+  /// No description provided for @breachTabPassword.
   ///
   /// In en, this message translates to:
-  /// **'Phone Number'**
-  String get breachTabPhone;
+  /// **'Password'**
+  String get breachTabPassword;
 
   /// No description provided for @breachInputHintEmail.
   ///
@@ -618,16 +618,16 @@ abstract class AppLocalizations {
   /// **'Enter your email address'**
   String get breachInputHintEmail;
 
-  /// No description provided for @breachInputHintPhone.
+  /// No description provided for @breachInputHintPassword.
   ///
   /// In en, this message translates to:
-  /// **'Enter your 10-digit number'**
-  String get breachInputHintPhone;
+  /// **'Enter a password to check'**
+  String get breachInputHintPassword;
 
   /// No description provided for @breachPrivacyFooter.
   ///
   /// In en, this message translates to:
-  /// **'k-Anonymity protected · Your data never leaves this device'**
+  /// **'Passwords are checked with k-Anonymity · Emails are sent to HIBP only if you add an API key'**
   String get breachPrivacyFooter;
 
   /// No description provided for @breachNoBreaches.
@@ -642,11 +642,11 @@ abstract class AppLocalizations {
   /// **'Good news! Your email wasn\'t found in any known data breach.'**
   String get breachNoBreachesEmailDesc;
 
-  /// No description provided for @breachNoBreachesPhoneDesc.
+  /// No description provided for @breachNoBreachesPasswordDesc.
   ///
   /// In en, this message translates to:
-  /// **'Good news! This phone number wasn\'t found in any known data breach.'**
-  String get breachNoBreachesPhoneDesc;
+  /// **'Good news! This password wasn\'t found in any known data breach.'**
+  String get breachNoBreachesPasswordDesc;
 
   /// No description provided for @breachCheckedCount.
   ///
@@ -681,13 +681,13 @@ abstract class AppLocalizations {
   /// No description provided for @breachOfflineBannerTitle.
   ///
   /// In en, this message translates to:
-  /// **'Showing results from offline database'**
+  /// **'Email not checked'**
   String get breachOfflineBannerTitle;
 
   /// No description provided for @breachOfflineBannerBody.
   ///
   /// In en, this message translates to:
-  /// **'These are real historical breaches but the match is derived from a local hash of your email, not a live HIBP lookup. Configure a free HIBP API key in Settings for live verification.'**
+  /// **'Checking an email against breach records needs an HIBP API key. Add one in Settings to check this address. Nothing was looked up, so this is not a clean result.'**
   String get breachOfflineBannerBody;
 
   /// No description provided for @breachFoundEmail.
@@ -696,11 +696,17 @@ abstract class AppLocalizations {
   /// **'Your email was exposed in the following breaches:'**
   String get breachFoundEmail;
 
-  /// No description provided for @breachFoundPhone.
+  /// No description provided for @breachFoundPassword.
   ///
   /// In en, this message translates to:
-  /// **'This number was exposed in the following breaches:'**
-  String get breachFoundPhone;
+  /// **'This password has appeared in public data breaches. Stop using it and change it everywhere you use it.'**
+  String get breachFoundPassword;
+
+  /// No description provided for @breachPasswordFoundTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Seen once in breaches} other{Seen {count} times in breaches}}'**
+  String breachPasswordFoundTitle(int count);
 
   /// No description provided for @breachAccountsAffected.
   ///

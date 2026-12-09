@@ -282,17 +282,17 @@ class AppLocalizationsHi extends AppLocalizations {
   String get breachTabEmail => 'ईमेल';
 
   @override
-  String get breachTabPhone => 'फ़ोन नंबर';
+  String get breachTabPassword => 'पासवर्ड';
 
   @override
   String get breachInputHintEmail => 'अपना ईमेल पता दर्ज करें';
 
   @override
-  String get breachInputHintPhone => 'अपना 10-अंकीय नंबर दर्ज करें';
+  String get breachInputHintPassword => 'जाँचने के लिए पासवर्ड दर्ज करें';
 
   @override
   String get breachPrivacyFooter =>
-      'k-गुमनामी सुरक्षित · आपका डेटा इस डिवाइस से बाहर नहीं जाता';
+      'पासवर्ड k-गुमनामी से जाँचे जाते हैं · ईमेल HIBP को तभी भेजा जाता है जब आप API कुंजी जोड़ें';
 
   @override
   String get breachNoBreaches => 'कोई उल्लंघन नहीं मिला';
@@ -302,8 +302,8 @@ class AppLocalizationsHi extends AppLocalizations {
       'अच्छी खबर! आपका ईमेल किसी ज्ञात डेटा उल्लंघन में नहीं मिला।';
 
   @override
-  String get breachNoBreachesPhoneDesc =>
-      'अच्छी खबर! यह फ़ोन नंबर किसी ज्ञात डेटा उल्लंघन में नहीं मिला।';
+  String get breachNoBreachesPasswordDesc =>
+      'अच्छी खबर! यह पासवर्ड किसी ज्ञात डेटा उल्लंघन में नहीं मिला।';
 
   @override
   String get breachCheckedCount => '12,454,308,593 रिकॉर्ड चेक किए गए';
@@ -321,18 +321,29 @@ class AppLocalizationsHi extends AppLocalizations {
   String get breachPwManager => 'पासवर्ड मैनेजर का उपयोग करें';
 
   @override
-  String get breachOfflineBannerTitle =>
-      'ऑफ़लाइन डेटाबेस से परिणाम दिखाए जा रहे हैं';
+  String get breachOfflineBannerTitle => 'ईमेल की जाँच नहीं हुई';
 
   @override
   String get breachOfflineBannerBody =>
-      'ये असली ऐतिहासिक उल्लंघन हैं, लेकिन मिलान आपके ईमेल के स्थानीय हैश से लिया गया है — लाइव HIBP लुकअप से नहीं। लाइव सत्यापन के लिए सेटिंग्स में मुफ्त HIBP API कुंजी कॉन्फ़िगर करें।';
+      'ईमेल को उल्लंघन रिकॉर्ड से जाँचने के लिए HIBP API कुंजी चाहिए। इस पते की जाँच के लिए सेटिंग्स में कुंजी जोड़ें। कोई लुकअप नहीं हुआ, इसलिए यह सुरक्षित परिणाम नहीं है।';
 
   @override
   String get breachFoundEmail => 'आपका ईमेल इन उल्लंघनों में उजागर हुआ था:';
 
   @override
-  String get breachFoundPhone => 'यह नंबर इन उल्लंघनों में उजागर हुआ था:';
+  String get breachFoundPassword =>
+      'यह पासवर्ड सार्वजनिक डेटा उल्लंघनों में दिखा है। इसका उपयोग बंद करें और जहाँ भी इसे इस्तेमाल करते हैं, वहाँ बदलें।';
+
+  @override
+  String breachPasswordFoundTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'उल्लंघनों में $count बार मिला',
+      one: 'उल्लंघनों में 1 बार मिला',
+    );
+    return '$_temp0';
+  }
 
   @override
   String breachAccountsAffected(String count) {

@@ -192,14 +192,14 @@ describe('Breach — credential exposure monitor', function () {
       id: 'TC_BREACH_001',
       module: 'Breach',
       priority: 'P2',
-      title: 'Email and phone modes can be switched',
+      title: 'Email and password modes can be switched',
       preconditions: 'Breach screen open',
-      steps: ['Switch to phone mode', 'Switch back to email mode'],
+      steps: ['Switch to password mode', 'Switch back to email mode'],
       expected: 'The input remains rendered in both modes',
     },
     async () => {
-      await breach.switchToPhoneMode();
-      assert.ok(await breach.exists(breach.input, { timeout: 5000 }), 'input lost in phone mode');
+      await breach.switchToPasswordMode();
+      assert.ok(await breach.exists(breach.input, { timeout: 5000 }), 'input lost in password mode');
       await breach.switchToEmailMode();
       assert.ok(await breach.exists(breach.input, { timeout: 5000 }), 'input lost in email mode');
     }
