@@ -17,6 +17,7 @@ import '../../../data/services/interceptor_prefs.dart';
 import '../../../data/services/link_interceptor_channel.dart';
 import '../../../data/services/report_export_service.dart';
 import '../../../data/services/sms_stream_service.dart';
+import '../../../data/services/threat_sync_service.dart';
 import '../provider/settings_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -32,6 +33,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
   bool _apiKeyVisible = false;
   bool _apiKeyEditing = false;
   bool _smsLive = SmsStreamService.isRunning;
+  bool _smsSync = false;
 
   // Smart Link Interceptor flags (stored in prefsBox via InterceptorPrefs).
   bool _interceptorEnabled = InterceptorPrefs.interceptorEnabled;
@@ -50,6 +52,42 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
     final settings = ref.read(settingsProvider);
     _apiKeyCtrl.text = settings.hibpApiKey;
     _refreshDefaultBrowser();
+    _loadSmsSync();
+  }
+
+  Future<void> _loadSmsSync() async {
+    final on = await ThreatSyncService.isEnabled();
+    if (!mounted) return;
+    setState(() => _smsSync = on);
+  }
+
+  Future<void> _setSmsSync(bool value) async {
+    final l = AppLocalizations.of(context)!;
+    if (value) {
+      // Flagged links and masked senders leave the phone — ask first.
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          backgroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Text(l.smsSyncTitle),
+          content: Text(l.smsSyncDialogBody),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l.commonCancel)),
+            TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l.commonEnable)),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    final on = await ThreatSyncService.setEnabled(value);
+    if (!mounted) return;
+    setState(() => _smsSync = on);
   }
 
   @override
@@ -157,8 +195,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     ),
                     trailing: TextButton(
                       onPressed: () async {
+                        // Whoever signs in next has not agreed to sync.
+                        await ThreatSyncService.setEnabled(false);
                         await AuthService.signOut();
-                        if (context.mounted) setState(() {});
+                        if (context.mounted) setState(() => _smsSync = false);
                       },
                       child: Text(l.authSignOut,
                           style: AppTextStyles.captionMedium
@@ -231,6 +271,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
                     value: _smsLive,
                     onChanged: _toggleSmsLive,
                   ),
+                  // Hidden unless this build names a web console to sync to.
+                  if (ThreatSyncService.isAvailable) ...[
+                    _Divider(),
+                    _ToggleTile(
+                      title: l.smsSyncTitle,
+                      autoIdent: AutoId.settingsSmsSync,
+                      subtitle: !AuthService.isSignedIn
+                          ? l.smsSyncNeedsSignIn
+                          : !_smsLive
+                              ? l.smsSyncNeedsGuard
+                              : l.smsSyncSubtitle,
+                      value: _smsSync,
+                      // Turning it off always works; on needs both.
+                      onChanged: _smsSync ||
+                              (AuthService.isSignedIn && _smsLive)
+                          ? _setSmsSync
+                          : null,
+                    ),
+                  ],
                 ],
               ],
             ),
@@ -743,7 +802,8 @@ class _ToggleTile extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final ValueChanged<bool> onChanged;
+  /// Null disables the switch.
+  final ValueChanged<bool>? onChanged;
 
   /// Stable resource-id for E2E automation. See [AutoId].
   final String? autoIdent;

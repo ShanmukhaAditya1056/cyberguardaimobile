@@ -58,6 +58,21 @@ object SmsGuard {
         val verdict = NativePhishingDetector.check(body) ?: return
         if (!verdict.isPhishing) return
 
+        // The user marked this domain "not a threat" in the web console.
+        if (ThreatSync.isFalsePositive(context, hostOf(verdict.url))) return
+
+        val masked = SenderMask.mask(sender, ThreatSync.senderSalt(context))
+        val blocked = ThreatSync.isBlocked(context, masked.key)
+        // The carrier's timestamp keeps a re-delivered message's id stable,
+        // but a wrong network clock must not date it in the future.
+        val now = System.currentTimeMillis()
+        val detectedAt = ((event["date"] as? String)?.toLongOrNull() ?: now).coerceAtMost(now)
+        try {
+            ThreatSync.enqueue(context, verdict, masked, detectedAt)
+        } catch (_: Throwable) {
+            // Sync is best-effort; the local alert below must still fire.
+        }
+
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit().putInt(PREF_HIT_COUNT, prefs.getInt(PREF_HIT_COUNT, 0) + 1).apply()
 
@@ -73,7 +88,10 @@ object SmsGuard {
         } else null
 
         val alert = NotificationCompat.Builder(context, CHANNEL_ALERTS)
-            .setContentTitle("Suspicious SMS from $sender")
+            .setContentTitle(
+                if (blocked) "Message from a sender you blocked: $sender"
+                else "Suspicious SMS from $sender"
+            )
             .setContentText("Possible phishing link: ${verdict.url.take(60)}…")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
@@ -131,6 +149,8 @@ data class PhishingVerdict(
     val url: String,
     val isPhishing: Boolean,
     val reason: String,
+    val score: Int = 0,
+    val reasons: List<String> = emptyList(),
 )
 
 object NativePhishingDetector {
@@ -224,7 +244,7 @@ object NativePhishingDetector {
             reasons += "Excessive hyphens ($hyphens)"
         }
 
-        if (score < 35) return PhishingVerdict(url, false, "Likely safe")
-        return PhishingVerdict(url, true, reasons.joinToString(" · "))
+        if (score < 35) return PhishingVerdict(url, false, "Likely safe", score, reasons)
+        return PhishingVerdict(url, true, reasons.joinToString(" · "), score.coerceAtMost(100), reasons)
     }
 }

@@ -2753,6 +2753,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You can still upload a QR image from your gallery.'**
   String get qrGalleryStillWorks;
+
+  /// No description provided for @smsSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync flagged SMS to web console'**
+  String get smsSyncTitle;
+
+  /// No description provided for @smsSyncSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends the link and a masked sender. Never the message text.'**
+  String get smsSyncSubtitle;
+
+  /// No description provided for @smsSyncNeedsSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to sync with your web console'**
+  String get smsSyncNeedsSignIn;
+
+  /// No description provided for @smsSyncNeedsGuard.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on the Live SMS Phishing Guard first'**
+  String get smsSyncNeedsGuard;
+
+  /// No description provided for @smsSyncDialogBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Flagged messages will appear in your CyberGuard web console, where you can review them and block senders. Only the suspicious link, the on-device verdict, the time and the sender are sent. Phone numbers are masked to their last two digits. The message text never leaves your phone. Synced records are deleted after 90 days.'**
+  String get smsSyncDialogBody;
 }
 
 class _AppLocalizationsDelegate

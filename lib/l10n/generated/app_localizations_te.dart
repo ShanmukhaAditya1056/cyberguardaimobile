@@ -1512,4 +1512,23 @@ class AppLocalizationsTe extends AppLocalizations {
   @override
   String get qrGalleryStillWorks =>
       'గ్యాలరీ నుండి QR చిత్రాన్ని ఇప్పటికీ అప్‌లోడ్ చేయవచ్చు.';
+
+  @override
+  String get smsSyncTitle => 'అనుమానాస్పద SMS‌ను వెబ్ కన్సోల్‌తో సింక్ చేయండి';
+
+  @override
+  String get smsSyncSubtitle =>
+      'లింక్ మరియు దాచిన పంపినవారు మాత్రమే పంపబడతారు. సందేశ పాఠ్యం ఎప్పుడూ కాదు.';
+
+  @override
+  String get smsSyncNeedsSignIn =>
+      'వెబ్ కన్సోల్‌తో సింక్ చేయడానికి సైన్ ఇన్ చేయండి';
+
+  @override
+  String get smsSyncNeedsGuard =>
+      'ముందుగా లైవ్ SMS ఫిషింగ్ గార్డ్‌ను ఆన్ చేయండి';
+
+  @override
+  String get smsSyncDialogBody =>
+      'అనుమానాస్పద సందేశాలు మీ CyberGuard వెబ్ కన్సోల్‌లో కనిపిస్తాయి; అక్కడ మీరు వాటిని సమీక్షించి పంపినవారిని బ్లాక్ చేయవచ్చు. అనుమానాస్పద లింక్, పరికర ఫలితం, సమయం మరియు పంపినవారు మాత్రమే పంపబడతారు. ఫోన్ నంబర్ల చివరి రెండు అంకెలు మాత్రమే కనిపిస్తాయి. సందేశ పాఠ్యం మీ ఫోన్ నుండి ఎప్పుడూ బయటకు వెళ్ళదు. సింక్ చేసిన రికార్డులు 90 రోజుల తర్వాత తొలగించబడతాయి.';
 }

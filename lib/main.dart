@@ -8,6 +8,7 @@ import 'core/platform/app_platform.dart';
 import 'data/repositories/malware_repository.dart';
 import 'data/repositories/phishing_repository.dart';
 import 'data/services/auth_service.dart';
+import 'data/services/threat_sync_service.dart';
 import 'data/services/hive_service.dart';
 import 'data/services/notification_service.dart';
 import 'data/services/wifi_auto_scan_service.dart';
@@ -70,6 +71,10 @@ Future<void> main() async {
   // Optional: no-ops when the build has no google-services.json. Never throws,
   // so a missing Firebase project cannot stop the app from starting.
   await AuthService.init();
+
+  // Mirrors the web-console address to native code and pulls the user's
+  // web decisions on each resume. Never throws; inert unless configured.
+  await ThreatSyncService.init();
 
   // Initialise notifications
   await NotificationService.init();

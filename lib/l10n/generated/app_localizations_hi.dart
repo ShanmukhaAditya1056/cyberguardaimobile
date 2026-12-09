@@ -1500,4 +1500,21 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get qrGalleryStillWorks =>
       'आप गैलरी से QR इमेज अब भी अपलोड कर सकते हैं।';
+
+  @override
+  String get smsSyncTitle => 'संदिग्ध SMS को वेब कंसोल से सिंक करें';
+
+  @override
+  String get smsSyncSubtitle =>
+      'सिर्फ़ लिंक और छिपा हुआ भेजने वाला भेजा जाता है। संदेश का टेक्स्ट कभी नहीं।';
+
+  @override
+  String get smsSyncNeedsSignIn => 'वेब कंसोल से सिंक करने के लिए साइन इन करें';
+
+  @override
+  String get smsSyncNeedsGuard => 'पहले लाइव SMS फ़िशिंग गार्ड चालू करें';
+
+  @override
+  String get smsSyncDialogBody =>
+      'संदिग्ध संदेश आपके CyberGuard वेब कंसोल में दिखेंगे, जहाँ आप उनकी समीक्षा कर सकते हैं और भेजने वालों को ब्लॉक कर सकते हैं। सिर्फ़ संदिग्ध लिंक, डिवाइस का नतीजा, समय और भेजने वाला भेजा जाता है। फ़ोन नंबर के सिर्फ़ आख़िरी दो अंक दिखते हैं। संदेश का टेक्स्ट कभी आपके फ़ोन से बाहर नहीं जाता। सिंक किए गए रिकॉर्ड 90 दिन बाद मिटा दिए जाते हैं।';
 }

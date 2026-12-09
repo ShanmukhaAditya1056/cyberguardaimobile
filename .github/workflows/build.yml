@@ -133,6 +133,12 @@ jobs:
           set -o pipefail
           flutter build apk --debug 2>&1 | tee build.log
 
+      # JVM unit tests for the native SMS-sync code (sender masking, upload
+      # shape). Runs after the build so Gradle reuses its compiled output.
+      - name: Kotlin unit tests
+        working-directory: android
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
       # Job logs need an authenticated token to read, but check-run annotations
       # do not. Re-emitting the salient lines of a failed build as an ::error::
       # puts the actual compiler message somewhere anyone looking at the run can

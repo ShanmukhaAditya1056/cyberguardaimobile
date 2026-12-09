@@ -137,6 +137,29 @@ class MainActivity : FlutterActivity() {
                             result.error("UNAVAILABLE", e.message, null)
                         }
                     }
+                    "configureThreatSync" -> {
+                        ThreatSync.setApiUrl(applicationContext, call.argument<String>("apiUrl") ?: "")
+                        result.success(true)
+                    }
+                    "isThreatSyncEnabled" -> {
+                        result.success(ThreatSync.isEnabled(applicationContext))
+                    }
+                    "setThreatSyncEnabled" -> {
+                        try {
+                            ThreatSync.setEnabled(applicationContext, call.argument<Boolean>("enabled") == true)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("UNAVAILABLE", e.message, null)
+                        }
+                    }
+                    "syncThreatsNow" -> {
+                        try {
+                            ThreatSync.schedule(applicationContext)
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("UNAVAILABLE", e.message, null)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }

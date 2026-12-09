@@ -137,6 +137,7 @@ class AutoId {
   static const settingsClipboardScan = 'cg_settings_clipboard_scan';
   static const settingsWifiAutoScan = 'cg_settings_wifi_auto_scan';
   static const settingsLiveSmsGuard = 'cg_settings_live_sms_guard';
+  static const settingsSmsSync = 'cg_settings_sms_sync';
   static const settingsLinkInterceptor = 'cg_settings_link_interceptor';
   static const settingsCloudIntel = 'cg_settings_cloud_intel';
   static const settingsLinkHistory = 'cg_settings_link_history';

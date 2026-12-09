@@ -1499,4 +1499,21 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get qrGalleryStillWorks =>
       'You can still upload a QR image from your gallery.';
+
+  @override
+  String get smsSyncTitle => 'Sync flagged SMS to web console';
+
+  @override
+  String get smsSyncSubtitle =>
+      'Sends the link and a masked sender. Never the message text.';
+
+  @override
+  String get smsSyncNeedsSignIn => 'Sign in to sync with your web console';
+
+  @override
+  String get smsSyncNeedsGuard => 'Turn on the Live SMS Phishing Guard first';
+
+  @override
+  String get smsSyncDialogBody =>
+      'Flagged messages will appear in your CyberGuard web console, where you can review them and block senders. Only the suspicious link, the on-device verdict, the time and the sender are sent. Phone numbers are masked to their last two digits. The message text never leaves your phone. Synced records are deleted after 90 days.';
 }
