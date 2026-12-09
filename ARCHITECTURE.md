@@ -351,7 +351,7 @@ refresh on the next frame (see
 |---|---|---|
 | Pull deps | `flutter pub get` | On clone |
 | Generate localisations | `flutter gen-l10n` (auto-runs via `pub get`) | After ARB edit |
-| Native Android build | Gradle 8.11.1 + JDK 21 (pinned via `android/gradle.properties`) | Every `flutter run` |
+| Native Android build | Gradle 8.14 + JDK 21 (pinned via `android/gradle.properties`) | Every `flutter run` |
 | Hive type adapters | Manual (no codegen) — adapter classes live alongside models | When models change |
 | ML weights | `python ml_training/scripts/12_export_json.py` writes to `assets/models/` | Re-train + re-export |
 

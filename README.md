@@ -222,7 +222,7 @@ flutter pub get
 flutter run
 ```
 
-The first build takes 2–4 minutes (Gradle 8.11.1, NDK download).
+The first build takes 2–4 minutes (Gradle 8.14, NDK download).
 Subsequent builds are under 30 s.
 
 ### Run the web build
